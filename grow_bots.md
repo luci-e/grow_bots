@@ -73,14 +73,39 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 ## 6. Planets, terrain & crops
  
-- Each planet has several terrain types.
-- Some crops can only grow on certain terrains.
+- Each planet has several terrain types that look visibly different (e.g. red clay, dark loam, pale sand, volcanic ash, spongy moss).
+ 
+### Growing conditions: 4 variables
+Every spot of ground is described by 4 variables, each on a **5-step scale (1–5)**. Inspired by StarTopia, where humidity and temperature were enough to make every kind of terrain.
+ 
+| Variable | What it means | How players can tell without tools |
+|---|---|---|
+| **Humidity** | How wet the ground is | Looks: dry and cracked vs damp and dark |
+| **Temperature** | How warm the spot is | Robot's built-in sensor / looks (frost, heat haze) |
+| **Light** | How much sun the spot gets | Shade from cliffs and trees, day/night zones |
+| **Minerals** | How rich the soil is (unspecified minerals) | Hard to see, needs the soil analyzer |
+ 
+- **Crops grow within ranges.** Each crop has a range on each variable, e.g. humidity 2–4.
+  - **Starter crops are very permissive:** wide ranges, they grow almost anywhere.
+  - **Advanced crops are picky:** narrow ranges (sometimes a single step), so finding the right spot needs the **soil analyzer** (the soil probe attachment, §9), which reads all 4 variables.
+  - Five steps rather than three, so that "picky" (1 step) and "fairly picky" (2 steps) are really different.
+- *(TBD: what happens outside a crop's range: doesn't grow at all, or grows poorly? Does being in the middle of the range give a better harvest?)*
+ 
 - The level objective comes from the client's order: a number of crates per crop type.
 - Levels are procedurally generated.
 - **Seasons:** each planet (or landing site) is in a particular season when you arrive, and some crops only grow in certain seasons. The season doesn't change during a run.
   - *Justification:* you don't farm the whole planet. Each order comes with a fixed plot near a landing site, and the season is whatever it is there at that time. Some orders send you there precisely because a crop is in season.
   - Planets can have strange seasons as flavor: no seasons, a tidally locked planet with permanent day and night zones, very long or very short years.
-- *(TBD: how many planets or biomes, the crop list, growth mechanics like water, time and soil)*
+### The manual: seed packets
+- An **in-game manual** lists every known crop as a **seed packet**: a picture of the plant, and the info needed to grow it.
+- **Design guardrail:** everything about a crop must fit on its seed packet. If it doesn't fit, the crop is too complicated.
+- A seed packet shows:
+  - the 4 growing ranges (humidity, temperature, light, minerals), as bars on the 1–5 scale
+  - season(s)
+  - growth time (e.g. 1–3 in-game days)
+  - processing steps (0–2 machine icons, in order)
+- *(TBD: how watering fits in; could watering simply raise humidity?)*
+- *(TBD: how many planets or biomes, the crop list)*
  
 ## 7. Fauna
  
@@ -124,7 +149,16 @@ Each player directly controls one robot. Helper bots and structures take over th
 **Structures**
 Structures do two jobs:
 - **Defense:** fences, lights, sprinklers, decoy plots and other deterrents that keep fauna out on their own (see §7).
-- **Light processing:** some crops must be washed, dried, sorted or otherwise prepared before they can be packed into crates. This fits the logistics theme. A harvest becomes a small production chain (field → processing → packing → ship), and that chain is the natural thing to automate.
+- **Light processing:** some crops must be prepared before they can be packed into crates. This fits the logistics theme. A harvest becomes a small production chain (field → processing → packing → ship), and that chain is the natural thing to automate.
+  - **5 standard machines:**
+    - **Washer:** removes dirt (root vegetables, leafy greens).
+    - **Thresher:** separates grain from stalks (grains).
+    - **Dryer:** removes moisture so the crop keeps (grains, beans, herbs).
+    - **Sheller:** removes shells, pods and husks (peas, beans, nuts, corn).
+    - **Chiller:** keeps fragile crops fresh (berries, flowers, soft fruit).
+  - Each crop needs **0–2 steps**, then packing (always last, not counted). E.g. leafy greens: wash; berries: chill; grain: thresh → dry; beans: shell → dry.
+  - Alien crops look and behave strangely, but use these same machines. Players learn the machines once; each new crop is a new combination.
+  - *Maybe later / special orders:* sorter, press.
  
 **Shape of a run**
 Early on you do everything by hand. By mid-run you have a few helpers and a small processing line. Late in the run you manage the operation and fix what breaks (a burrower gets in, a helper is stuck, the washer backs up).
@@ -265,7 +299,10 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
  
 - [x] Branch A vs B vs hybrid (§8): **hybrid**
 - [ ] Helper bot orders: the full list, and how they're given with a controller
-- [ ] Processing structures: which crops need which steps
+- [x] Growing conditions: **humidity, temperature, light, minerals; 1–5 scale; crops have ranges** (§6)
+- [x] Processing machines: **washer, thresher, dryer, sheller, chiller; 0–2 steps per crop** (§8)
+- [ ] Watering and seasons: how they affect the 4 variables
+- [ ] First crop list (seed packets)
 - [x] Fail state: **none**, the game is cozy (§2)
 - [x] What ends a run: **the client order's due date** (§4, §11)
 - [ ] Clients and order stories: a first list, and how many outcome tiers

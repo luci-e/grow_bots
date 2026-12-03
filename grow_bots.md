@@ -1,0 +1,283 @@
+# Grow Bots — Design Notes
+ 
+*Status: v0.1, first brain dump. Each section gets expanded later.*
+ 
+---
+ 
+## 1. Pitch
+ 
+Small farming robots are sent to alien planets to grow crops. Each planet has its own terrain, its own plants, and local fauna that gets in the way. Each run is an order from a client, with a delivery date. How well you fill it decides the outcome and builds your reputation. Players can play co-op online with friends, and there is no violence in the game.
+ 
+## 2. Core pillars
+ 
+- **Short sessions:** one run takes about 30–60 minutes.
+- **Roguelike:** each run stands on its own and is procedurally generated.
+- **Meta-progression:** some things carry over between runs.
+- **Automation:** a must. Hybrid: you control one robot, helper bots and structures take over repetitive work (see §8).
+- **Non-violent:** fauna is deterred and never harmed.
+- **Cozy, no fail state:** a chill, cute, relaxing game. A run can go better or worse, but it can't be lost.
+- **Online multiplayer:** co-op over the internet.
+- **Relaxing, not a chore, not a competition:** time well spent with friends. No pressure to optimize, and no competing against other players.
+ 
+## 3. Tech
+ 
+- **Engine:** Godot 4.7.2 (stable). The project lives in `game/`.
+- **3D**, Forward+ renderer, Jolt physics
+- **Networking:** player-hosted (one player hosts and friends join, no dedicated servers). Uses Godot's built-in high-level multiplayer.
+  - **Shared save files:** the save (reputation, unlocks, company progress) belongs to the group, not just to the host.
+  - *(TBD: max players, likely 4; drop-in/drop-out mid-run; whether any member of the group can host the shared save; Steam integration later)*
+- **Camera:** two modes you can switch between.
+  - **Over-the-shoulder:** third-person behind your robot, for hands-on work.
+  - **Drone view:** a high top-down view, for planning, placing structures and giving helper bots orders. In the fiction, it could be an actual camera drone your robot launches.
+ 
+## 4. Setting & story
+ 
+- **The players are a group of friends who remotely operate farming robots.** Most planets can't support life, so nobody goes there in person. The robots go instead, and the friends drive them from close by. It's a little meta: the player characters are the players themselves.
+- **The spaceship lands and is the hub of every run.** The friends live and work inside it and operate the robots from there. The ship is:
+  - the power source: a nuclear generator, so effectively infinite energy at the ship (see Energy in §8)
+  - the cargo hold: finished crates are loaded into the ship, which carries them to the client
+  - the place where robots are built, repaired and recharged
+- **The crew can step outside in an emergency.** If a robot gets wrecked or runs out of power, a friend can come out in a little spacesuit to fix it. The humans are playable during these moments.
+  - It should be rare, and fun because humans are slow and clumsy in their suits. No oxygen timer or danger, just comic awkwardness.
+  - *(TBD: what humans can do besides repairs and bringing batteries)*
+- **The ship is also home between runs.** The friends hang out there between orders. It holds the order board, the market and the garage where robots are assembled and painted. *(TBD: can the ship be decorated or upgraded?)*
+  - Remote control also explains things for free. A robot getting stuck or wrecked is no tragedy (it's a machine), the drone view is just another remote camera, and there's no boss, only a crew of friends.
+- **There's no one in charge.** Orders are posted on a bulletin board, and the friends pick which ones to take.
+- The robots are sent from planet to planet to farm. Each planet is a level with its own biome.
+- **Tone:** a mix of WALL-E, Animal Crossing, Astroneer and Hitchhiker's Guide-style humor. Cute, warm, a little absurd.
+- **Standardized crates:** everything that moves around (between the ship, the fields, the market and the client) travels in one standard container. That covers seeds, tools, deterrents, spare parts and harvested crops. Robots carry, stack, open and fill crates. Crates are loaded into the ship's cargo hold, and market purchases could arrive mid-run by drop-pod *(TBD)*. It fits a space-logistics setting and gives the whole game one shared physical object.
+  - *Inspiration:* the Scuzzer service droids and crate deliveries in StarTopia (2001). We take the idea and the feel (small, charming utility robots that haul standard boxes), not their look.
+  - *To explore:* crates as the inventory and economy unit (a harvest quota is "N crates of X"); handing crates between co-op players; conveyor or drone automation that moves crates; fauna that raids crates left lying around; crate types or sizes as upgrades.
+- **Orders from clients:** the robots work for a delivery service that grows crops to order. Every run starts with an order from a client: what they want, how many crates, and when it's due. The due date is the run's time limit, and it's the in-world reason for one.
+  - Clients and their stories are a big part of the charm. Examples: a colony that needs a harvest-festival feast, a picky alien chef, a kid who wants flowers for a parent's birthday, a zoo that needs food for a new creature.
+  - Each order comes with its own small story, and each outcome tier ends that story differently (see §11).
+- *(TBD: what the friends' group or business is called, where they operate from (a garage, a station?), writing voice)*
+ 
+## 5. Game loop
+ 
+**Run loop (one session):**
+1. Take an order from a client (crops, amounts, due date)
+2. Land on a procedurally generated planet
+3. Scout the terrain and find where each crop can grow
+4. Plant, tend and automate (helper bots, structures)
+5. Keep the local fauna away from the crops
+6. Process and pack the harvest into crates, then load them into the ship's cargo hold
+7. The due date arrives and the order is delivered → outcome, client's reaction, reputation
+ 
+**Meta loop (between sessions):**
+- **Order board:** a bulletin board lists the available orders. The friends pick one to take.
+- **Orders expire with the in-game clock.** If nobody takes an order before its expiry date, it disappears, and new ones get posted. *(TBD: does the clock only advance when you play a run? Is there a long-term calendar?)*
+- Every delivered order earns **reputation** and **money**, plus the reward for the outcome tier reached.
+- Higher reputation unlocks more prestigious clients, harder orders and better rewards.
+- Money is spent at the **market** on parts and other upgrades.
+ 
+## 6. Planets, terrain & crops
+ 
+- Each planet has several terrain types.
+- Some crops can only grow on certain terrains.
+- The level objective comes from the client's order: a number of crates per crop type.
+- Levels are procedurally generated.
+- **Seasons:** each planet (or landing site) is in a particular season when you arrive, and some crops only grow in certain seasons. The season doesn't change during a run.
+  - *Justification:* you don't farm the whole planet. Each order comes with a fixed plot near a landing site, and the season is whatever it is there at that time. Some orders send you there precisely because a crop is in season.
+  - Planets can have strange seasons as flavor: no seasons, a tidally locked planet with permanent day and night zones, very long or very short years.
+- *(TBD: how many planets or biomes, the crop list, growth mechanics like water, time and soil)*
+ 
+## 7. Fauna
+ 
+- Each planet has its own native creatures.
+- Fauna interferes with crops by eating, trampling or digging them, etc.
+- **No harming:** creatures are only deterred, redirected or kept out.
+- *Ideas to explore:* fences and barriers, scarecrow-style deterrents, light and sound, sprinklers, decoy or lure crops, relocating creatures, taming creatures so they help.
+ 
+## 8. Gameplay direction — DECIDED: Hybrid
+ 
+Each player directly controls one robot. Helper bots and structures take over the repetitive work.
+ 
+**Design rule: every manual action should feel meaningful.** If a task becomes repetitive, it should be something you can hand to a helper or a structure. The player's hands are for decisions, emergencies and the first time something is done.
+ 
+**Your robot (direct control)**
+- Third-person, works on controller and on keyboard and mouse.
+- **Assembled from parts (core mechanic):** frame, locomotion, modules, plus the farming equipment it carries. Every choice is a trade-off. Inspired by the Scuzzers in StarTopia (idea, not look). Full details in §9.
+- **Energy and batteries:**
+  - **Batteries are physical objects** in the world. You can buy extra ones, carry spares, and stash them around the farm.
+  - **Swap or charge?** A robot with a low battery can swap in a spare (fast, if you have one), or go back to a charging station and wait (free, but costs time).
+  - **No power means no power.** An empty robot stops completely. Then someone has to help: another player's robot brings a battery or tows it, or a human comes out in a spacesuit. Rescuing each other is part of the fun of co-op.
+  - *(TBD: in solo play, the human rescue is always the fallback.)*
+  - The ship has a nuclear generator and a charging station, an unlimited power source.
+  - Players can build more charging stations out in the field, and either wire them to the ship or power them with small independent sources (e.g. solar panels, which run out at night or charge slowly).
+  - *Watch out:* keep wiring simple (a few cables, not a power grid puzzle) so it stays cozy and doesn't turn into Factorio.
+- **Cosmetics:** keep it simple at first, a paint job only.
+- Moves, plants, carries crates, places structures, and deals with fauna in person.
+- Co-op means each player has their own robot.
+ 
+**Helper bots (automation)**
+- Built during the run, at the ship, from crates of parts.
+- Given orders, not programs: one well-defined action on a target, chosen from a short menu. It must be quick to do with a controller.
+- Example orders:
+  - *Haul:* move crates from A to B (e.g. field → washer → ship).
+  - *Tend:* water or harvest everything in a zone.
+  - *Patrol:* walk an area or a fence line and shoo off fauna.
+  - *Operate:* keep a structure supplied (feed the washer, empty the packer).
+- **Built from the same parts as player robots,** so the parts system covers both. E.g. a slow hauler with treads and big racks, or a small fast patroller.
+- *(TBD: are orders single jobs or a short list? How do you point at targets and zones with a controller?)*
+ 
+**Structures**
+Structures do two jobs:
+- **Defense:** fences, lights, sprinklers, decoy plots and other deterrents that keep fauna out on their own (see §7).
+- **Light processing:** some crops must be washed, dried, sorted or otherwise prepared before they can be packed into crates. This fits the logistics theme. A harvest becomes a small production chain (field → processing → packing → ship), and that chain is the natural thing to automate.
+ 
+**Shape of a run**
+Early on you do everything by hand. By mid-run you have a few helpers and a small processing line. Late in the run you manage the operation and fix what breaks (a burrower gets in, a helper is stuck, the washer backs up).
+ 
+## 9. Robot parts
+ 
+Every robot, player or helper, is assembled in the ship's garage from the same parts. Every part comes in several variants.
+ 
+### Weight and energy
+Energy use follows two simple rules:
+- **Moving costs energy by weight.** The game keeps track of the robot's total weight at all times: frame + locomotion + attachments + equipment + batteries + everything it's carrying. Locomotion turns that weight into energy use per distance. A full XL robot on jets burns through batteries; an empty XS on legs sips power.
+- **Using equipment costs energy per action.** Every piece of farming equipment uses energy when used, even simple hand tools, because something has to swing them. Bigger equipment does more per action and costs more.
+- Powered attachments (e.g. headlights) draw energy while switched on.
+- Because carried crates add weight, a robot gets hungrier as it fills up. Hauling a full load back to the ship costs more than the trip out.
+ 
+### Frame
+The frame is the robot's body. It decides:
+- **Weight:** bigger frames are heavier.
+- **Cargo slots:** how many crate-sized things the robot can carry (crates, and carried items like the tow hitch).
+- **Battery slots:** from 1 (XS) to 5 (XL).
+- **Attachment points:** how many attachments and pieces of equipment can be mounted.
+- **Maximum equipment size.**
+ 
+| Size | Batteries | Cargo slots *(example)* | Attachment points *(example)* | Equipment up to |
+|------|-----------|-------------------------|-------------------------------|-----------------|
+| XS   | 1         | 1                       | 1                             | XS              |
+| S    | 2         | 2                       | 2                             | S               |
+| M    | 3         | 4                       | 2                             | M               |
+| L    | 4         | 6                       | 3                             | L               |
+| XL   | 5         | 8                       | 4                             | XL              |
+ 
+- **Variants within a size** *(proposal)*: e.g. a *hauler* variant (more cargo slots, fewer attachment points), a *worker* variant (more attachment points, fewer cargo slots), and a *light* variant (lower weight, less of both).
+- *(Maybe: extra batteries can be carried in a cargo slot, trading cargo for range.)*
+ 
+### Locomotion
+Three types, each with several variants. Energy use is per distance and multiplied by the robot's total weight.
+ 
+| Type   | Terrain      | Speed  | Energy per distance (× weight) |
+|--------|--------------|--------|--------------------------------|
+| Legs   | All terrain  | Slow   | Low                            |
+| Tracks | Most terrain | Medium | Medium                         |
+| Jets   | All terrain  | Fast   | Very high                      |
+ 
+- *Variant ideas:*
+  - Legs: two-legged walker (nimble), four-legged (stable, carries heavy loads), six-legged (climbs steep slopes).
+  - Tracks: light tracks (faster), wide tracks (don't sink in mud or sand), heavy tracks (for big frames).
+  - Jets: hover skirt (low, glides over water and crops), thruster pack (can hop over fences and gaps).
+- *(TBD: which terrain do tracks fail on: deep water, cliffs, ice? Do locomotion parts have a maximum weight they can move?)*
+ 
+### Farming equipment
+- Tools the robot mounts on an **attachment point** and uses in the field. They can be swapped at the ship or wherever they're stored.
+- Every piece of equipment has a **size**. A robot can only use equipment its frame is big enough for.
+- Every piece of equipment uses **energy per action** and adds weight.
+- *Example ladder (to refine):*
+  - XS: seed pouch, watering can, hand trowel
+  - S: sprayer, pruning shears, small harvesting basket
+  - M: tiller, seed spreader
+  - L: water tank with sprinkler boom, harvesting arm
+  - XL: multi-row planter, harvester
+- *(TBD: does large equipment take more than one attachment point?)*
+ 
+### Add-ons: attachments and carried items
+**No generic upgrades** like "+10% speed." Every add-on is a grounded, physical piece of hardware with a concrete use. Add-ons come in two kinds.
+ 
+**Attachments** are mounted on an attachment point:
+- **Headlights:** work at night, and some nocturnal fauna avoid light.
+- **Horn or speaker:** shoo fauna away with sound.
+- **Soil probe:** reads terrain type and moisture, showing what will grow where. Useful for scouting.
+- **Small solar panel:** a slow trickle charge while working in daylight.
+- **Radio antenna:** longer control range (see Range below).
+- **Weatherproofing** (dust filters, waterproofing, heaters): needed on harsh planets.
+- **Ballast or ground anchor:** stay put on windy or low-gravity planets.
+ 
+**Carried items** take up a cargo slot, like a crate:
+- **Tow hitch and cable:** tow a dead robot back to the ship, or pull a cart of crates.
+- **Jumper cable kit:** share charge with a stranded robot.
+- **Spare batteries / battery rack:** hand out batteries to other robots.
+ 
+Carried items compete with crates for space. A rescue robot carries a tow kit and spares, and a hauler carries crops.
+ 
+### Range *(optional mechanic)*
+- Robots are controlled by radio from the ship, with a limited range.
+- **On normal maps range never matters.** It only comes into play on big maps or in harder scenarios.
+- Ways to go further:
+  - **Robots act as relays:** a robot within range extends the signal to robots further out. In co-op, the team naturally forms a chain.
+  - **Antennas:** the radio antenna attachment, or relay towers built as structures.
+- *(TBD: what happens out of range: the robot stops, keeps doing its last order, or lags?)*
+ 
+## 10. Progression & upgrades
+ 
+- **Reputation** is the main meta-progression. It goes up with every order, more for better outcomes. It unlocks:
+  - more prestigious clients and orders (bigger, stranger, better paid)
+  - new planets, crops, tools, helpers and structures *(to define)*
+- **Reputation can go up and down, with stakes scaled by the order.** Every order has a *prestige* level. A strong delivery on a prestigious order earns a lot, and a weak one loses a lot. Small orders move reputation only a little either way. So a high-reputation team that botches a tiny order barely notices, but letting down an important client really hurts.
+  - Similar in spirit to Elo, with one difference: in Elo, losing to a weaker opponent costs *more*. Here a small order costs *less*.
+  - Possible formula: `change = prestige × tier_value`, where tier values run e.g. −1 / 0 / +1 / +1.5 from worst to best. To make small orders less rewarding at high reputation, scale gains down when the order's prestige is far below your reputation.
+  - Keeping it cozy: players choose which orders to take, so the stakes are opted into. Small orders are always a safe way to rebuild.
+- **Getting parts:**
+  - a **market** where parts are bought with money from orders
+  - **order rewards:** each outcome tier of an order unlocks a different reward, often a specific part
+- *(TBD: what can be upgraded, e.g. robot stats, new tools, new deterrents, starting kit, new planets or crops; how much meta-progression vs. per-run power)*
+ 
+## 11. Difficulty & scoring
+ 
+- **No fail state.** The order is always delivered on the due date with whatever was packed.
+- **Tiered outcomes (inspired by Hanabi's scoring):** the delivery is graded on how well it filled the order. Each tier has its own result: a different client reaction, story ending and reward. Each tier unlocks a different reward, so better deliveries earn better or rarer parts.
+  - Example tiers: *Barely anything* → *Partial* → *Complete* → *Above and beyond*.
+  - Grading could count quantity, and later quality, freshness or bonus requests from the client.
+- **Difficulty** comes from the order itself: more crops, bigger amounts, tighter due dates, tougher planets and fauna. Reputation unlocks harder orders, so players pick their own challenge.
+- *(TBD: the exact tiers and scoring formula; can players deliver early once the order is complete?)*
+ 
+## 12. Development roadmap
+ 
+**Now: design first.** Expand lore and mechanics in this doc before building.
+ 
+**Then: prototype the core loop** using placeholder art (cubes and capsules) and a controller from day one:
+0. Learn Godot basics (official "Your first 3D game" tutorial).
+1. One robot on flat ground: walk, plant, grow, harvest into a crate, carry it to a pad. Both camera modes.
+2. Two-player co-op (player-hosted). Done early because it's hard to add later.
+3. One creature and one deterrent.
+4. One helper bot with one order (haul).
+5. One client order with a due date and an outcome screen → the full loop, tiny. Playtest with friends.
+ 
+---
+ 
+## Open questions (master list)
+ 
+- [x] Branch A vs B vs hybrid (§8): **hybrid**
+- [ ] Helper bot orders: the full list, and how they're given with a controller
+- [ ] Processing structures: which crops need which steps
+- [x] Fail state: **none**, the game is cozy (§2)
+- [x] What ends a run: **the client order's due date** (§4, §11)
+- [ ] Clients and order stories: a first list, and how many outcome tiers
+- [x] Robot part categories: **frame (XS–XL), locomotion (legs/tracks/jets), farming equipment, modules** (§9)
+- [ ] Frame variants and exact numbers (weight, cargo slots, attachment points)
+- [x] Energy model: **total weight drives movement cost, equipment costs energy per action** (§9)
+- [x] Add-ons: **attachments on attachment points, carried items in cargo slots** (§9)
+- [ ] Locomotion variants and terrain limits
+- [ ] Equipment list and sizes
+- [ ] Control range: details for big maps / hard scenarios (§9)
+- [x] Energy: **swappable batteries, charging at the ship, more stations wired or solar** (§8)
+- [x] Where parts come from: **market + order tier rewards** (§10)
+- [x] The hub during a run: **the landed spaceship** (§4)
+- [x] Between runs: **the ship is home** (hangout, order board, market, garage) (§4)
+- [ ] Fuel for take-off: gathering it as part of a run, or not?
+- [x] Humans: **playable, rare, slow and clumsy, no oxygen timer** (§4)
+- [x] Networking model: **player-hosted, shared save files** (§3)
+- [ ] Max player count, drop-in/drop-out
+- [x] Camera: **over-the-shoulder + drone view** (§3)
+- [ ] Meta-progression: what reputation unlocks, market prices, upgrade tree
+- [ ] Scoring formula and outcome tiers
+- [ ] Procedural generation approach
+- [ ] Planet, biome and crop list
+- [ ] Fauna behaviours and deterrent toolkit
+- [ ] Art style
+ 

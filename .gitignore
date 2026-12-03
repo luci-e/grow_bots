@@ -1,0 +1,8 @@
+# Godot editor binaries and downloads (large, not project files)
+Godot_v*
+*.zip
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*~

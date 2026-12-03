@@ -145,10 +145,10 @@ The frame is the robot's body. It decides:
 - **Weight:** bigger frames are heavier.
 - **Cargo slots:** how many crate-sized things the robot can carry (crates, and carried items like the tow hitch).
 - **Battery slots:** from 1 (XS) to 5 (XL).
-- **Attachment points:** how many attachments and pieces of equipment can be mounted.
-- **Maximum equipment size.**
+- **Attachment points:** how many attachments (including manipulators) can be mounted.
+- **Maximum manipulator size:** a frame can mount arms up to its own size.
  
-| Size | Batteries | Cargo slots *(example)* | Attachment points *(example)* | Equipment up to |
+| Size | Batteries | Cargo slots *(example)* | Attachment points *(example)* | Arms up to |
 |------|-----------|-------------------------|-------------------------------|-----------------|
 | XS   | 1         | 1                       | 1                             | XS              |
 | S    | 2         | 2                       | 2                             | S               |
@@ -174,22 +174,33 @@ Three types, each with several variants. Energy use is per distance and multipli
   - Jets: hover skirt (low, glides over water and crops), thruster pack (can hop over fences and gaps).
 - *(TBD: which terrain do tracks fail on: deep water, cliffs, ice? Do locomotion parts have a maximum weight they can move?)*
  
+### Manipulators (arms)
+- Every robot has **at most 2 manipulators**, used like a left and a right hand (on a controller: the two triggers). More arms would need more buttons and get confusing.
+- Manipulators are **attachments**: they use attachment points, so they compete with headlights, probes and the rest.
+- **Arm size decides which tools it can hold.** Arms come in sizes XS–XL, and a frame can mount arms up to its own size.
+- **Mixed arms are allowed.** E.g. an XL frame with one heavy arm for the harvester and one small arm for seeds. Smaller arms are lighter, so they cost less energy.
+- **Taking tools in hand:** a robot can take a tool it's carrying (in a cargo slot) into a free hand. No quick-swap menu: the tool has to physically be on the robot.
+- **Two-handed tools** need both arms, and **both arms must be at least the tool's size.** Sizes never add up: two S arms can't hold an L tool. Most two-handed tools are L or XL (e.g. harvester, big planter).
+  - *(Maybe: small but awkward things that need two hands, like carrying a sleeping critter to relocate it.)*
+ 
 ### Farming equipment
-- Tools the robot mounts on an **attachment point** and uses in the field. They can be swapped at the ship or wherever they're stored.
-- Every piece of equipment has a **size**. A robot can only use equipment its frame is big enough for.
-- Every piece of equipment uses **energy per action** and adds weight.
-- *Example ladder (to refine):*
+Equipment is used in one of two ways:
+- **Hand tools** are held by a manipulator. Every hand tool has a **size**, and only an arm of that size or bigger can hold it.
+- **Towed gear** is pulled behind the robot from a **tow hitch**: e.g. a plow, a seed drill, a cart of crates. It does big field work without needing big arms, and because of weight, pulling a full cart is expensive.
+- Every piece of equipment adds weight and uses **energy per action** (towed gear: while working).
+- *Example hand tool ladder (to refine):*
   - XS: seed pouch, watering can, hand trowel
   - S: sprayer, pruning shears, small harvesting basket
   - M: tiller, seed spreader
-  - L: water tank with sprinkler boom, harvesting arm
-  - XL: multi-row planter, harvester
-- *(TBD: does large equipment take more than one attachment point?)*
+  - L: water tank with sprinkler boom, harvesting arm *(two-handed?)*
+  - XL: multi-row planter, harvester *(two-handed)*
  
 ### Add-ons: attachments and carried items
 **No generic upgrades** like "+10% speed." Every add-on is a grounded, physical piece of hardware with a concrete use. Add-ons come in two kinds.
  
 **Attachments** are mounted on an attachment point:
+- **Manipulators** (see above).
+- **Tow hitch:** pull towed gear, carts, or a dead robot.
 - **Headlights:** work at night, and some nocturnal fauna avoid light.
 - **Horn or speaker:** shoo fauna away with sound.
 - **Soil probe:** reads terrain type and moisture, showing what will grow where. Useful for scouting.
@@ -199,11 +210,11 @@ Three types, each with several variants. Energy use is per distance and multipli
 - **Ballast or ground anchor:** stay put on windy or low-gravity planets.
  
 **Carried items** take up a cargo slot, like a crate:
-- **Tow hitch and cable:** tow a dead robot back to the ship, or pull a cart of crates.
+- **Tow cable / strap:** hook a dead robot to your tow hitch and pull it back to the ship.
 - **Jumper cable kit:** share charge with a stranded robot.
 - **Spare batteries / battery rack:** hand out batteries to other robots.
  
-Carried items compete with crates for space. A rescue robot carries a tow kit and spares, and a hauler carries crops.
+Carried items compete with crates for space. A rescue robot carries a tow cable and spares, and a hauler carries crops.
  
 ### Range *(optional mechanic)*
 - Robots are controlled by radio from the ship, with a limited range.
@@ -263,6 +274,8 @@ Carried items compete with crates for space. A rescue robot carries a tow kit an
 - [x] Energy model: **total weight drives movement cost, equipment costs energy per action** (§9)
 - [x] Add-ons: **attachments on attachment points, carried items in cargo slots** (§9)
 - [ ] Locomotion variants and terrain limits
+- [x] Manipulators: **max 2 per robot, mixed sizes up to frame size, arm size limits tools, two-handed tools need both arms ≥ tool size** (§9)
+- [x] Equipment: **hand tools (held) and towed gear (tow hitch)**; tow hitch is an attachment, tow cable is carried (§9)
 - [ ] Equipment list and sizes
 - [ ] Control range: details for big maps / hard scenarios (§9)
 - [x] Energy: **swappable batteries, charging at the ship, more stations wired or solar** (§8)

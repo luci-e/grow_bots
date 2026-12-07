@@ -17,6 +17,8 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
 - **Non-violent:** fauna is deterred and never harmed.
 - **Cozy, no fail state:** a chill, cute, relaxing game. A run can go better or worse, but it can't be lost.
 - **Online multiplayer:** co-op over the internet.
+- **Easy to succeed, deep to master:** basic tools and rules are always enough to complete an order. Deeper layers (better instruments, more detailed soil chemistry, picky crops) are optional, unlocked gradually, and only raise the quality ceiling.
+- **Discovery and learning:** the in-game manual (§12) is a core part of the game. Players learn real science (soil chemistry, plant biology) and discover alien plants and creatures through research.
 - **Relaxing, not a chore, not a competition:** time well spent with friends. No pressure to optimize, and no competing against other players.
  
 ## 3. Tech
@@ -26,6 +28,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
 - **Networking:** player-hosted (one player hosts and friends join, no dedicated servers). Uses Godot's built-in high-level multiplayer.
   - **Shared save files:** the save (reputation, unlocks, company progress) belongs to the group, not just to the host.
   - *(TBD: max players, likely 4; drop-in/drop-out mid-run; whether any member of the group can host the shared save; Steam integration later)*
+- **Data-driven content:** crops, creatures, parts and manual pages are defined as data files, not hard-coded. This makes adding content easy and makes the game naturally moddable.
 - **Camera:** two modes you can switch between.
   - **Over-the-shoulder:** third-person behind your robot, for hands-on work.
   - **Drone view:** a high top-down view, for planning, placing structures and giving helper bots orders. In the fiction, it could be an actual camera drone your robot launches.
@@ -73,40 +76,75 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 ## 6. Planets, terrain & crops
  
+- The level objective comes from the client's order: a number of crates per crop type.
+- Levels are procedurally generated.
 - Each planet has several terrain types that look visibly different (e.g. red clay, dark loam, pale sand, volcanic ash, spongy moss).
  
-### Growing conditions: 4 variables
-Every spot of ground is described by 4 variables, each on a **5-step scale (1–5)**. Inspired by StarTopia, where humidity and temperature were enough to make every kind of terrain.
+### Growing conditions: real units
+Every spot of ground is described by a few variables measured in **real units**. Inspired by StarTopia, where humidity and temperature were enough to make every kind of terrain. Real units keep it grounded, and make room for weird crops, like extremophiles that grow at 90 °C or in near-darkness.
  
-| Variable | What it means | How players can tell without tools |
+| Variable | Unit | How players can tell without tools |
 |---|---|---|
-| **Humidity** | How wet the ground is | Looks: dry and cracked vs damp and dark |
-| **Temperature** | How warm the spot is | Robot's built-in sensor / looks (frost, heat haze) |
-| **Light** | How much sun the spot gets | Shade from cliffs and trees, day/night zones |
-| **Minerals** | How rich the soil is (unspecified minerals) | Hard to see, needs the soil analyzer |
+| **Soil moisture** | % water content (roughly 0–60%) | Looks: dry and cracked vs damp and dark |
+| **Temperature** | °C | Robot's built-in thermometer; looks (frost, heat haze) |
+| **Light** | klux, thousands of lux *(proposal; Earth's full sun ≈ 100 klux)* | Shade from cliffs and trees; day/night zones |
+| **Elements** | amounts per element (see Soil chemistry) | Partly visible (soil color), detail with the soil analyzer |
  
-- **Crops grow within ranges.** Each crop has a range on each variable, e.g. humidity 2–4.
+- **Crops grow within ranges,** e.g. moisture 20–40%, temperature 10–25 °C.
   - **Starter crops are very permissive:** wide ranges, they grow almost anywhere.
-  - **Advanced crops are picky:** narrow ranges (sometimes a single step), so finding the right spot needs the **soil analyzer** (the soil probe attachment, §9), which reads all 4 variables.
-  - Five steps rather than three, so that "picky" (1 step) and "fairly picky" (2 steps) are really different.
+  - **Advanced crops are picky:** narrow ranges, so finding the right spot needs the **soil analyzer** (the soil probe attachment, §9), which reads every variable.
+  - **Extremophiles:** exotic crops that only grow in extreme conditions (scalding vents, frozen ground, deep shade, salt flats). A reason to visit strange places.
 - **Quality:** every harvested crop has a quality level *(e.g. 1–3 stars)*.
   - In the middle of its ranges and well cared for → high quality.
   - Near the edges of a range, or somewhat neglected → lower quality.
   - Way outside its ranges, or badly neglected → it doesn't grow at all.
   - Low quality still counts: delivering poor produce is better than delivering nothing (see §11).
  
+### Soil chemistry: the elements
+The game simulates real soil chemistry: every spot of ground has amounts of many elements. Each crop only cares about a few of them, and players uncover the details gradually.
+ 
+**Not tracked:** C, H, O (plants get them from air and water); noble gases; synthetic and ultra-short-lived elements.
+ 
+**Tracked, in order of importance:**
+1. **Primary nutrients:** nitrogen (N, leaves and growth), phosphorus (P, roots, flowers, seeds), potassium (K, fruit and water control). The numbers on real fertilizer bags.
+2. **Secondary nutrients:** calcium (Ca, cell walls; chalky soils), magnesium (Mg, center of chlorophyll), sulfur (S, proteins and flavors; volcanic vents).
+3. **Micronutrients:** iron, manganese, zinc, copper, boron, molybdenum, chlorine, nickel. Needed in tiny amounts; too much is toxic. Good for picky crops and for soil color (iron = rusty red, copper = green-blue).
+4. **Beneficial:** silicon (tougher grasses, pest resistance), sodium (salt-loving plants), cobalt (needed by the bacteria that let legumes add nitrogen), selenium (some plants pile it up and become toxic to grazers: a non-violent deterrent), aluminium (toxic to most plants, but tea loves it).
+5. **Toxic:** lead, arsenic, cadmium, mercury, chromium. Harmful to most crops, but some real plants absorb them (e.g. the Chinese brake fern and arsenic).
+6. **Radioactive:** uranium, thorium, radium; caesium-137 and strontium-90 (fallout; plants take them up by mistake because they behave like K and Ca). Melanin-rich fungi found growing in the Chernobyl reactor suggest radiation-loving alien crops.
+7. **Exotic and valuable:** gold (eucalyptus trees pull traces of it into their leaves), nickel and rare earths (phytomining: plants grown to harvest metal).
+- **pH** *(advanced layer)*: in real soil, acidity controls which nutrients plants can actually take up.
+ 
+**Layers, revealed through progression:**
+1. **Beginner:** a simple "poor / okay / rich for this crop" reading, and **compost**, which raises everything a bit. Enough to grow anything decently.
+2. **NPK:** a better analyzer shows N, P and K; **specific fertilizers** (nitrogen-rich, phosphate, potash) work better than compost. Real rules of thumb: leafy crops love N, roots and flowers love P, fruit loves K.
+3. **Secondary and micronutrients,** pH: for picky, prestigious crops and top quality.
+4. **Toxic and radioactive soils:** special orders and extremophile crops.
+- *Optional depth:* legumes add nitrogen to the soil, so planting them first improves the field (real crop rotation).
+ 
+**Special orders this enables:**
+- **Cleanup (phytoremediation):** grow plants that pull toxic or radioactive elements out of polluted ground (old mines, industrial sites). The harvest is the contamination itself, packed safely in crates.
+- **Phytomining:** clients want the metal, not the food. Grow metal-accumulating plants and deliver the harvest.
+ 
+### Seasons
+- Each planet (or landing site) is in a particular season when you arrive. The season doesn't change during a run.
+  - *Justification:* you don't farm the whole planet. Each order comes with a fixed plot near a landing site, and the season is whatever it is there at that time. Some orders send you there precisely because a crop is in season.
+- **Seasons shift the conditions,** they are not a separate rule. A season moves temperature and light across the whole map (and maybe moisture, e.g. a rainy season). A crop "only grows in summer" simply because it needs warmth and light that only summer gives.
+- Planets can have strange seasons as flavor: no seasons, a tidally locked planet with permanent day and night zones, very long or very short years.
+ 
 ### Adjusting conditions
-Players can nudge the variables of a spot, each in a simple, grounded way:
+Players can nudge the conditions of a spot, each in a simple, grounded way:
  
 | Variable | Raise | Lower |
 |---|---|---|
-| Humidity | watering, sprinklers | drainage, covers |
-| Minerals | fertilizer | *(none)* |
-| Light | lamps | shade nets |
+| Soil moisture | watering, sprinklers | drainage, covers |
 | Temperature | greenhouse, heater | shade *(maybe fans)* |
+| Light | lamps | shade nets |
+| Nutrients | compost, specific fertilizers | some plants pull elements out (e.g. phytoremediation) |
  
-- **Local and limited:** an adjustment moves a spot by ±1–2 steps at most. Some wear off over time (water dries out, fertilizer gets used up). You can tune a spot to fit a crop, not turn a desert into a swamp.
-- **Greenhouses:** some advanced crops can only be grown inside a greenhouse, which also controls temperature (and maybe humidity).
+- **Local and limited:** adjustments only move a spot a little (e.g. +10–20% moisture, +5–10 °C). Some wear off over time (water dries out, fertilizer gets used up). You can tune a spot to fit a crop, not turn a desert into a swamp.
+- **Greenhouses:** some advanced crops can only be grown inside a greenhouse, which also controls temperature (and maybe moisture).
+- Watering is not a separate stat: it raises soil moisture.
  
 ### Hazards
 - Crops can be damaged by **infestations** (fungi, insects) and **weather** (e.g. storms).
@@ -114,20 +152,9 @@ Players can nudge the variables of a spot, each in a simple, grounded way:
 - **Forecast in advance** (e.g. "storm in 2 days"), so hazards are something to plan for, not sudden punishments.
 - Hazards and neglect lower quality, or ruin a crop if ignored.
  
-- The level objective comes from the client's order: a number of crates per crop type.
-- Levels are procedurally generated.
-- **Seasons:** each planet (or landing site) is in a particular season when you arrive, and some crops only grow in certain seasons. The season doesn't change during a run.
-  - *Justification:* you don't farm the whole planet. Each order comes with a fixed plot near a landing site, and the season is whatever it is there at that time. Some orders send you there precisely because a crop is in season.
-  - Planets can have strange seasons as flavor: no seasons, a tidally locked planet with permanent day and night zones, very long or very short years.
-### The manual: seed packets
-- An **in-game manual** lists every known crop as a **seed packet**: a picture of the plant, and the info needed to grow it.
-- **Design guardrail:** everything about a crop must fit on its seed packet. If it doesn't fit, the crop is too complicated.
-- A seed packet shows:
-  - the 4 growing ranges (humidity, temperature, light, minerals), as bars on the 1–5 scale
-  - season(s)
-  - growth time (e.g. 1–3 in-game days)
-  - processing steps (0–2 machine icons, in order)
-- Watering is not a separate stat: it raises humidity (see Adjusting conditions).
+### Crop entries in the manual
+- Every crop has an entry in the **manual** (§12): a cute description, a picture, and what it likes. E.g. growing ranges, the elements it loves or hates, growth time, processing steps.
+- Native alien plants start unknown and are discovered through research (§12).
 - *(TBD: how many planets or biomes, the crop list)*
  
 ## 7. Fauna
@@ -311,7 +338,33 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
 - **Difficulty** comes from the order itself: more crops, bigger amounts, tighter due dates, tougher planets and fauna. Reputation unlocks harder orders, so players pick their own challenge.
 - *(TBD: the exact tiers and scoring formula; can players deliver early once the order is complete?)*
  
-## 12. Development roadmap
+## 12. The manual & research
+ 
+The manual is a **core part of the game**, not just a help screen. Discovering and learning things is part of the fun.
+ 
+**Format: like a flight manual.** A thick, well-worn binder that lives in the ship (and on a tablet during runs), organized into **color-coded sections** like an aircraft operating handbook. *Possible sections:*
+- **General** (white): the crew, how to read the manual.
+- **Robots & instruments** (blue): frames, locomotion, arms, attachments, how to read the analyzer.
+- **Machines & structures** (grey): washer, thresher, dryer, sheller, chiller, greenhouses, deterrents.
+- **Flora** (green): one entry per crop or native plant.
+- **Fauna** (orange): creatures, their habits, what deters them, how to tame them.
+- **Soil & chemistry** (yellow): the elements, fertilizers, pH.
+- **Planets & field notes** (purple): biomes, seasons, notes from past runs.
+- **Emergency procedures** (red): dead battery, wrecked robot, storm, infestation. Written like real flight-manual checklists, which is cute in a cozy game.
+ 
+**Entries are written to be charming:** made-up plant and creature descriptions with personality, real science mixed in, and little notes in the margins from the crew.
+ 
+**Research: discovering native plants and creatures.**
+- Native plants and creatures start as **"Unknown specimen"** pages.
+- Players discover them by observing, scanning and collecting samples, then studying them in the ship's lab.
+- Entries fill in **step by step**, e.g. appearance → where it grows → what it likes (conditions, elements) → how to process it → what it's good for.
+- Grounded clue: a wild plant grows where conditions suit it, so scanning the soil around wild specimens reveals what they like.
+- Fully researched native plants can become **new crops**, and clients may start ordering them.
+- *(TBD: how research works in detail: samples, lab time, does it carry across runs?)*
+ 
+**Moddability:** manual pages come from the same data files as crops, creatures and parts (§3), so a modded plant comes with its own manual entry.
+ 
+## 13. Development roadmap
  
 **Now: design first.** Expand lore and mechanics in this doc before building.
  
@@ -329,15 +382,19 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
  
 - [x] Branch A vs B vs hybrid (§8): **hybrid**
 - [ ] Helper bot orders: the full list, and how they're given with a controller
-- [x] Growing conditions: **humidity, temperature, light, minerals; 1–5 scale; crops have ranges** (§6)
+- [x] Growing conditions: **soil moisture (%), temperature (°C), light (klux?), minerals; real units; crops have ranges** (§6)
 - [x] Processing machines: **washer, thresher, dryer, sheller, chiller; 0–2 steps per crop** (§8)
-- [x] Watering: **raises humidity**; other variables adjustable locally (±1–2) with fertilizer, lamps, shade, greenhouses (§6)
+- [x] Watering: **raises soil moisture**; other variables adjustable locally and a little, with fertilizer, lamps, shade, greenhouses (§6)
 - [x] Outside a crop's range: **quality drops near the edges, no growth far outside** (§6)
 - [x] Hazards: **infestations and weather, forecast in advance, treated naturally (e.g. beneficial insects)** (§6)
 - [x] Range: **green / yellow (command lag) / red (hard stop)** (§9)
-- [ ] Seasons: do they shift temperature and light?
+- [x] Seasons: **shift temperature and light (maybe moisture); no season line on packets** (§6)
+- [x] Soil chemistry: **real elements in tiers, revealed in layers; cleanup and phytomining orders** (§6)
+- [x] Manual: **core feature, flight-manual style with colored sections; research to discover native plants and creatures** (§12)
+- [ ] Research system details
+- [ ] Light unit: klux or % of full sun?
 - [ ] Taming: which creatures, how it works
-- [ ] First crop list (seed packets)
+- [ ] First crop list (manual entries)
 - [x] Fail state: **none**, the game is cozy (§2)
 - [x] What ends a run: **the client order's due date** (§4, §11)
 - [ ] Clients and order stories: a first list, and how many outcome tiers

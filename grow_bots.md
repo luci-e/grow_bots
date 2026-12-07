@@ -404,7 +404,8 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Seasons: **shift temperature and light (maybe moisture); no season line on packets** (§6)
 - [x] Soil chemistry: **real elements in tiers, revealed in layers; cleanup and phytomining orders** (§6)
 - [x] Manual: **core feature, flight-manual style with colored sections; research to discover native plants and creatures** (§12)
-- [ ] Research system details
+- [ ] Research system details. *Discussed, not decided:* four ways to fill the manual (observe in the field, experiments recorded automatically from your own fields, paid lab research, player-written crew notes); research institutes as clients
+- [ ] Protecting manual content from datamining. *Discussed, not decided:* no per-save variation ("a plant is a plant"); simulation numbers can only be obscured; manual content could be encrypted per entry with keys built from discovered facts; Godot package encryption as a first layer; an authoritative server would solve it but is unwanted
 - [x] Light unit: **klux**
 - [ ] Taming: which creatures, how it works
 - [ ] First crop list (manual entries)

@@ -89,7 +89,30 @@ Every spot of ground is described by 4 variables, each on a **5-step scale (1–
   - **Starter crops are very permissive:** wide ranges, they grow almost anywhere.
   - **Advanced crops are picky:** narrow ranges (sometimes a single step), so finding the right spot needs the **soil analyzer** (the soil probe attachment, §9), which reads all 4 variables.
   - Five steps rather than three, so that "picky" (1 step) and "fairly picky" (2 steps) are really different.
-- *(TBD: what happens outside a crop's range: doesn't grow at all, or grows poorly? Does being in the middle of the range give a better harvest?)*
+- **Quality:** every harvested crop has a quality level *(e.g. 1–3 stars)*.
+  - In the middle of its ranges and well cared for → high quality.
+  - Near the edges of a range, or somewhat neglected → lower quality.
+  - Way outside its ranges, or badly neglected → it doesn't grow at all.
+  - Low quality still counts: delivering poor produce is better than delivering nothing (see §11).
+ 
+### Adjusting conditions
+Players can nudge the variables of a spot, each in a simple, grounded way:
+ 
+| Variable | Raise | Lower |
+|---|---|---|
+| Humidity | watering, sprinklers | drainage, covers |
+| Minerals | fertilizer | *(none)* |
+| Light | lamps | shade nets |
+| Temperature | greenhouse, heater | shade *(maybe fans)* |
+ 
+- **Local and limited:** an adjustment moves a spot by ±1–2 steps at most. Some wear off over time (water dries out, fertilizer gets used up). You can tune a spot to fit a crop, not turn a desert into a swamp.
+- **Greenhouses:** some advanced crops can only be grown inside a greenhouse, which also controls temperature (and maybe humidity).
+ 
+### Hazards
+- Crops can be damaged by **infestations** (fungi, insects) and **weather** (e.g. storms).
+- **Prevention and treatment are natural:** e.g. releasing beneficial insects that eat the pests (biological control), covers and nets against storms, greenhouses for fragile crops. No poisons, in keeping with the non-violent tone.
+- **Forecast in advance** (e.g. "storm in 2 days"), so hazards are something to plan for, not sudden punishments.
+- Hazards and neglect lower quality, or ruin a crop if ignored.
  
 - The level objective comes from the client's order: a number of crates per crop type.
 - Levels are procedurally generated.
@@ -104,7 +127,7 @@ Every spot of ground is described by 4 variables, each on a **5-step scale (1–
   - season(s)
   - growth time (e.g. 1–3 in-game days)
   - processing steps (0–2 machine icons, in order)
-- *(TBD: how watering fits in; could watering simply raise humidity?)*
+- Watering is not a separate stat: it raises humidity (see Adjusting conditions).
 - *(TBD: how many planets or biomes, the crop list)*
  
 ## 7. Fauna
@@ -112,7 +135,8 @@ Every spot of ground is described by 4 variables, each on a **5-step scale (1–
 - Each planet has its own native creatures.
 - Fauna interferes with crops by eating, trampling or digging them, etc.
 - **No harming:** creatures are only deterred, redirected or kept out.
-- *Ideas to explore:* fences and barriers, scarecrow-style deterrents, light and sound, sprinklers, decoy or lure crops, relocating creatures, taming creatures so they help.
+- **Taming:** some creatures can be tamed and then help, e.g. a creature that guards a field, eats pests, or carries things. The best way to deal with a pest is to make it a friend. *(TBD: which creatures, how taming works)*
+- *Ideas to explore:* fences and barriers, scarecrow-style deterrents, light and sound, sprinklers, decoy or lure crops, relocating creatures.
  
 ## 8. Gameplay direction — DECIDED: Hybrid
  
@@ -256,7 +280,11 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
 - Ways to go further:
   - **Robots act as relays:** a robot within range extends the signal to robots further out. In co-op, the team naturally forms a chain.
   - **Antennas:** the radio antenna attachment, or relay towers built as structures.
-- *(TBD: what happens out of range: the robot stops, keeps doing its last order, or lags?)*
+- **Three zones of signal:**
+  - **Green (in range):** normal control.
+  - **Yellow (weak signal):** the link drops to a slower, more robust mode, like a real radio trading bandwidth for reliability. The robot still works, but **commands take effect after a fixed delay** (e.g. 1–2 seconds). Driving gets awkward, but you can always recover.
+  - **Red (hard limit):** the robot refuses to drive further out and stops at the edge. It never gets lost.
+- Relays and antennas push all three zones further out.
  
 ## 10. Progression & upgrades
  
@@ -277,7 +305,9 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
 - **No fail state.** The order is always delivered on the due date with whatever was packed.
 - **Tiered outcomes (inspired by Hanabi's scoring):** the delivery is graded on how well it filled the order. Each tier has its own result: a different client reaction, story ending and reward. Each tier unlocks a different reward, so better deliveries earn better or rarer parts.
   - Example tiers: *Barely anything* → *Partial* → *Complete* → *Above and beyond*.
-  - Grading could count quantity, and later quality, freshness or bonus requests from the client.
+  - Grading counts **quantity and quality** (see §6), and maybe bonus requests from the client later.
+  - **Demanding clients care more about quality.** Small clients are happy with anything that arrives; prestigious clients weigh quality heavily.
+  - Delivering poor-quality crops is always better than delivering nothing.
 - **Difficulty** comes from the order itself: more crops, bigger amounts, tighter due dates, tougher planets and fauna. Reputation unlocks harder orders, so players pick their own challenge.
 - *(TBD: the exact tiers and scoring formula; can players deliver early once the order is complete?)*
  
@@ -301,7 +331,12 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
 - [ ] Helper bot orders: the full list, and how they're given with a controller
 - [x] Growing conditions: **humidity, temperature, light, minerals; 1–5 scale; crops have ranges** (§6)
 - [x] Processing machines: **washer, thresher, dryer, sheller, chiller; 0–2 steps per crop** (§8)
-- [ ] Watering and seasons: how they affect the 4 variables
+- [x] Watering: **raises humidity**; other variables adjustable locally (±1–2) with fertilizer, lamps, shade, greenhouses (§6)
+- [x] Outside a crop's range: **quality drops near the edges, no growth far outside** (§6)
+- [x] Hazards: **infestations and weather, forecast in advance, treated naturally (e.g. beneficial insects)** (§6)
+- [x] Range: **green / yellow (command lag) / red (hard stop)** (§9)
+- [ ] Seasons: do they shift temperature and light?
+- [ ] Taming: which creatures, how it works
 - [ ] First crop list (seed packets)
 - [x] Fail state: **none**, the game is cozy (§2)
 - [x] What ends a run: **the client order's due date** (§4, §11)
@@ -314,7 +349,6 @@ Carried items compete with crates for space. A rescue robot carries a tow cable 
 - [x] Manipulators: **max 2 per robot, mixed sizes up to frame size, arm size limits tools, two-handed tools need both arms ≥ tool size** (§9)
 - [x] Equipment: **hand tools (held) and towed gear (tow hitch)**; tow hitch is an attachment, tow cable is carried (§9)
 - [ ] Equipment list and sizes
-- [ ] Control range: details for big maps / hard scenarios (§9)
 - [x] Energy: **swappable batteries, charging at the ship, more stations wired or solar** (§8)
 - [x] Where parts come from: **market + order tier rewards** (§10)
 - [x] The hub during a run: **the landed spaceship** (§4)

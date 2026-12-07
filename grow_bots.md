@@ -76,8 +76,20 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 ## 6. Planets, terrain & crops
  
+### The solar system
+- The game takes place in **one solar system** with a fixed set of planets and moons *(about 5–7)*.
+- **Planets are consistent:** each always has the same flora, fauna, chemistry, climate and seasons. Learning a planet pays off, and its manual pages fill up over time.
+- **Landing sites are procedural:** each order sends the crew to a region of a planet (polar, equatorial, volcanic, coastal, an old mining area…), and that region's map is generated fresh from the planet's rules. Runs stay roguelike while planets stay familiar. A whole planet holds many missions.
+- **Physics hold together:** planets closer to the star are brighter and hotter, further ones dim and cold. Light and temperature follow from orbits, seasons from each planet's orbit and tilt.
+- **Home planet:** breathable air and the easiest conditions; the tutorial and starting area. Robots do the farming here too (why do the hard work if you have robots?), but the crew can walk outside without spacesuits.
+- **Other planets and moons,** each with its own identity, unlocked with reputation. *Examples:* a hot bright inner planet, a frozen outer moon, a volcanic sulfur world, a tidally locked planet with day and night sides, an old mined-out planet for cleanup orders.
+- **Travel takes in-game time,** but not much: it's the future and the ship is fast. It's a light scheduling layer between runs (a far planet means slightly less time for other orders), never fiddly.
+- **Later:** more star systems could come with updates, mods (planets are data too) or an endgame.
+ 
+### Orders and maps
 - The level objective comes from the client's order: a number of crates per crop type.
-- Levels are procedurally generated.
+- **Every order can be fulfilled:** when a landing site is generated, the generator checks there's enough reachable ground suited to each ordered crop, and adjusts or rerolls the map if not.
+- **Orders fit the planets:** a client who wants a sulfur-loving crop sends you to the volcanic world. Orders and planets reinforce each other.
 - Each planet has several terrain types that look visibly different (e.g. red clay, dark loam, pale sand, volcanic ash, spongy moss).
  
 ### Growing conditions: real units
@@ -87,7 +99,7 @@ Every spot of ground is described by a few variables measured in **real units**.
 |---|---|---|
 | **Soil moisture** | % water content (roughly 0–60%) | Looks: dry and cracked vs damp and dark |
 | **Temperature** | °C | Robot's built-in thermometer; looks (frost, heat haze) |
-| **Light** | klux, thousands of lux *(proposal; Earth's full sun ≈ 100 klux)* | Shade from cliffs and trees; day/night zones |
+| **Light** | klux, thousands of lux (Earth's full sun ≈ 100 klux) | Shade from cliffs and trees; day/night zones |
 | **Elements** | amounts per element (see Soil chemistry) | Partly visible (soil color), detail with the soil analyzer |
  
 - **Crops grow within ranges,** e.g. moisture 20–40%, temperature 10–25 °C.
@@ -360,7 +372,8 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - Entries fill in **step by step**, e.g. appearance → where it grows → what it likes (conditions, elements) → how to process it → what it's good for.
 - Grounded clue: a wild plant grows where conditions suit it, so scanning the soil around wild specimens reveals what they like.
 - Fully researched native plants can become **new crops**, and clients may start ordering them.
-- *(TBD: how research works in detail: samples, lab time, does it carry across runs?)*
+- **Research carries across runs.** The manual is the crew's long-term collection.
+- *(TBD: how research works in detail: samples, lab time)*
  
 **Moddability:** manual pages come from the same data files as crops, creatures and parts (§3), so a modded plant comes with its own manual entry.
  
@@ -392,7 +405,7 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Soil chemistry: **real elements in tiers, revealed in layers; cleanup and phytomining orders** (§6)
 - [x] Manual: **core feature, flight-manual style with colored sections; research to discover native plants and creatures** (§12)
 - [ ] Research system details
-- [ ] Light unit: klux or % of full sun?
+- [x] Light unit: **klux**
 - [ ] Taming: which creatures, how it works
 - [ ] First crop list (manual entries)
 - [x] Fail state: **none**, the game is cozy (§2)
@@ -417,7 +430,9 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Camera: **over-the-shoulder + drone view** (§3)
 - [ ] Meta-progression: what reputation unlocks, market prices, upgrade tree
 - [ ] Scoring formula and outcome tiers
-- [ ] Procedural generation approach
+- [x] Game world: **one solar system, fixed planets (home planet + ~5–7), procedural landing sites; travel takes a little time** (§6)
+- [ ] Procedural generation of landing sites (details)
+- [ ] The planets: a first list with identities
 - [ ] Planet, biome and crop list
 - [ ] Fauna behaviours and deterrent toolkit
 - [ ] Art style

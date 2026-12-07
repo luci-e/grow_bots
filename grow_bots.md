@@ -440,4 +440,54 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [ ] Planet, biome and crop list
 - [ ] Fauna behaviours and deterrent toolkit
 - [ ] Art style
+  
+---
  
+## Appendix A: Real atmospheres (reference)
+ 
+A recap of real atmospheres, as inspiration and a sanity check for our fictional planets. Values are approximate.
+ 
+### Rocky planets
+| Body | Main gases | Surface pressure | Surface temperature | Notes |
+|---|---|---|---|---|
+| **Venus** | CO₂ 96.5%, N₂ 3.5%, traces of SO₂ | ~92 bar | ~465 °C | Sulfuric acid clouds; runaway greenhouse effect |
+| **Earth** | N₂ 78%, O₂ 21%, Ar 0.9%, CO₂ ~0.04%, water vapor 0–4% | 1 bar | ~15 °C average | The only atmosphere with lots of free oxygen, made by life |
+| **Mars** | CO₂ 95%, N₂ ~3%, Ar ~2%, trace O₂ and CO | ~0.006 bar | ~−60 °C average | Thin, cold, dusty; planet-wide dust storms |
+| **Mercury, the Moon** | essentially none | – | – | Only a faint exosphere of stray atoms (Na, K, He, Ar) |
+ 
+### Gas and ice giants
+| Body | Main gases | Notes |
+|---|---|---|
+| **Jupiter** | H₂ ~90%, He ~10% | Traces of methane and ammonia; clouds of ammonia ice, ammonium hydrosulfide and water |
+| **Saturn** | H₂ ~96%, He ~3% | Similar to Jupiter, ammonia clouds |
+| **Uranus** | H₂ ~83%, He ~15%, CH₄ ~2% | Methane gives the blue-green color |
+| **Neptune** | H₂ ~80%, He ~19%, CH₄ ~1.5% | Fastest winds in the Solar System |
+ 
+### Moons and dwarf planets
+| Body | Atmosphere | Notes |
+|---|---|---|
+| **Titan** (Saturn) | N₂ ~95%, CH₄ ~5% near the surface | 1.5 bar at −179 °C. Methane rain, rivers and lakes; orange organic haze |
+| **Io** (Jupiter) | very thin SO₂ | The most volcanic body in the Solar System |
+| **Europa, Ganymede** (Jupiter) | very thin O₂ | Oxygen split off from surface ice by radiation; oceans under the ice |
+| **Enceladus** (Saturn) | water vapor plumes | Geysers carrying salts, ammonia, methane, CO₂, hydrogen and organics from a subsurface ocean |
+| **Triton** (Neptune) | thin N₂, traces of CH₄ | Nitrogen geysers |
+| **Pluto** | thin N₂, CH₄, CO | Blue hazes; the atmosphere freezes out as Pluto moves away from the Sun |
+ 
+### Exoplanets
+| Planet | Detected | Notes |
+|---|---|---|
+| **Hot Jupiters** (e.g. HD 209458 b) | H₂/He with Na, K, H₂O, CO, CO₂ | Some are losing their atmosphere to space |
+| **WASP-39 b** | CO₂, H₂O, SO₂ | SO₂ made by starlight-driven chemistry (JWST) |
+| **WASP-76 b** | iron vapor | Probably iron rain on the night side |
+| **HD 189733 b** | silicate clouds, H₂S | Glass rain blown sideways |
+| **WASP-107 b** | SO₂, water, silicate "sand" clouds | |
+| **K2-18 b** | CH₄, CO₂ | Possibly hydrogen over a water ocean ("Hycean"); claims of signs of life are disputed |
+| **55 Cancri e** | possibly CO/CO₂ | Over a lava ocean; tentative |
+ 
+### Rules of thumb
+- **Small, warm rocky planets lose hydrogen and helium** to space. Only giants and cold or massive rocky planets keep them.
+- **Methane and ammonia survive where it's cold and oxygen-poor** ("reducing" atmospheres): Titan, the giants.
+- **Free oxygen basically means life.** Without life constantly producing it, oxygen ends up locked in rocks.
+- **Volcanic worlds emit sulfur gases** (SO₂, H₂S): Io, Venus.
+- **Thick and CO₂-heavy means hot** (Venus).
+- **Gases worth modeling for our planets:** N₂, O₂, CO₂, CH₄, NH₃, H₂, He, Ar, SO₂, H₂S, water vapor, plus pressure.

@@ -368,12 +368,15 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
  
 **Research: discovering native plants and creatures.**
 - Native plants and creatures start as **"Unknown specimen"** pages.
-- Players discover them by observing, scanning and collecting samples, then studying them in the ship's lab.
-- Entries fill in **step by step**, e.g. appearance → where it grows → what it likes (conditions, elements) → how to process it → what it's good for.
-- Grounded clue: a wild plant grows where conditions suit it, so scanning the soil around wild specimens reveals what they like.
+- **Four ways to fill the manual,** from free to paid:
+  1. **Observe (free, in the field):** scanning a wild plant reveals its appearance and the conditions where it was found; watching creatures shows what eats it. A wild plant grows where conditions suit it, so scanning the soil around it is a grounded clue.
+  2. **Experiment (by playing):** the manual **automatically records what happens in your own fields** ("grew well at 18–25 °C, struggled at 10 °C, sulked in sandy soil"). Every time you grow a plant, its ranges on the page get more precise.
+  3. **Lab (costs money, samples and time):** the ship's lab, or paying a university, gives **exact facts** (precise ranges, element needs, processing steps) and the official description. A shortcut for players who don't want to experiment.
+  4. **Crew notes (written by players):** each page has a margin for the players' own notes, stickers and favorites. Shared with co-op friends through the shared save.
+- **Research institutes can be clients:** e.g. "bring us 3 samples of an unknown plant from the frozen moon." Discovery becomes paid work.
+- **A page's journey:** "Unknown specimen" silhouette → sketch and where it was found (observe) → measured ranges that sharpen over time (experiment) → exact values and official description (lab) → **completion stamp** when fully researched.
 - Fully researched native plants can become **new crops**, and clients may start ordering them.
 - **Research carries across runs.** The manual is the crew's long-term collection.
-- *(TBD: how research works in detail: samples, lab time)*
  
 **Moddability:** manual pages come from the same data files as crops, creatures and parts (§3), so a modded plant comes with its own manual entry.
  
@@ -404,7 +407,7 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Seasons: **shift temperature and light (maybe moisture); no season line on packets** (§6)
 - [x] Soil chemistry: **real elements in tiers, revealed in layers; cleanup and phytomining orders** (§6)
 - [x] Manual: **core feature, flight-manual style with colored sections; research to discover native plants and creatures** (§12)
-- [ ] Research system details. *Discussed, not decided:* four ways to fill the manual (observe in the field, experiments recorded automatically from your own fields, paid lab research, player-written crew notes); research institutes as clients
+- [x] Research: **observe, experiment (auto-recorded), lab (paid), crew notes; research institutes as clients** (§12)
 - [ ] Protecting manual content from datamining. *Discussed, not decided:* no per-save variation ("a plant is a plant"); simulation numbers can only be obscured; manual content could be encrypted per entry with keys built from discovered facts; Godot package encryption as a first layer; an authoritative server would solve it but is unwanted
 - [x] Light unit: **klux**
 - [ ] Taming: which creatures, how it works

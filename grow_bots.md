@@ -45,6 +45,12 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
   - *(TBD: what humans can do besides repairs and bringing batteries)*
 - **The ship is also home between runs.** The friends hang out there between orders. It holds the order board, the market and the garage where robots are assembled and painted. *(TBD: can the ship be decorated or upgraded?)*
   - Remote control also explains things for free. A robot getting stuck or wrecked is no tragedy (it's a machine), the drone view is just another remote camera, and there's no boss, only a crew of friends.
+- **Why travel to other planets?** Because that's where the crops are:
+  1. **Native crops only grow where they evolved.** They need their own air, light, temperature, and especially their own **soil microbes** (real plants depend on partner fungi and bacteria; you can't easily move a whole ecosystem).
+  2. **Greenhouses at home don't scale.** A few plants in a sealed lab chamber isn't a harvest. Growing them where conditions are free is the efficient choice.
+  3. **Some jobs are tied to places:** cleaning up a mine, restoring a site, collecting samples.
+  4. **Research:** the unknown plants are out there, not at home.
+- **Who the clients are** *(proposal)*: mostly people and businesses on the **home planet** (restaurants, festivals, pharmacies, zoos, universities, a kid's birthday), with the harvest carried home in the ship's cargo hold. Plus small **outposts** of the home planet on other worlds (research stations, mines, weather stations) that need deliveries on the spot. **No intelligent aliens:** native life is plants and creatures, which is why nobody has catalogued it yet.
 - **There's no one in charge.** Orders are posted on a bulletin board, and the friends pick which ones to take.
 - The robots are sent from planet to planet to farm. Each planet is a level with its own biome.
 - **Tone:** a mix of WALL-E, Animal Crossing, Astroneer and Hitchhiker's Guide-style humor. Cute, warm, a little absurd.
@@ -117,6 +123,23 @@ Every spot of ground is described by a few variables measured in **real units**.
   - Near the edges of a range, or somewhat neglected → lower quality.
   - Way outside its ranges, or badly neglected → it doesn't grow at all.
   - Low quality still counts: delivering poor produce is better than delivering nothing (see §11).
+ 
+### Why soils differ
+Rocky planets are built from broadly the same material (mostly oxygen, silicon, magnesium, iron, aluminium, calcium), but **surface soil** varies enormously. Real soil science describes soil as the product of five factors:
+1. **Climate:** water and temperature break down rock and move elements around.
+2. **Organisms:** life adds organic matter and nitrogen, changes acidity and builds structure.
+3. **Relief:** slopes lose soil; valleys collect water and nutrients.
+4. **Parent rock:** basalt, granite or limestone give very different soils.
+5. **Time:** young soils are raw, old soils deeply weathered.
+ 
+The **atmosphere** also decides surface chemistry: in oxygen-rich air iron rusts and sulfur becomes sulfates; in oxygen-poor air iron stays unrusted and sulfur forms sulfides.
+ 
+So **each planet's conditions produce its typical soils,** plus lots of local variation from slopes, rocks and vents. Some soils only exist on certain planets, for real reasons. Real examples:
+- **Mars:** rusty iron oxides, no organic matter, toxic **perchlorate** salts (oxidizing, dry, irradiated).
+- **The Moon:** sharp glassy dust, no nitrogen, no organics (no air, no water, no life).
+- **Venus:** basalt baked at 465 °C under sulfuric clouds.
+- **Titan:** "sand" made of organic molecules fallen from the haze; bedrock of water ice.
+- **Io:** sulfur and sulfur compounds everywhere.
  
 ### Metabolism types
 Life needs a flow of electrons: something that gives them away (a donor) and something that takes them (an acceptor). Oxygen is Earth's favorite acceptor, but not the only one, so plants on different worlds can live in very different ways. Every plant has a **metabolism type**, shown in its manual entry:
@@ -462,6 +485,7 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Metabolism types: **oxygen photosynthesis, sulfur photosynthesis, chemosynthesis, methane makers** (§6)
 - [ ] Procedural sites: generation details
 - [ ] The planets: a first list with identities
+- [ ] Who lives in the solar system: who the clients are (proposal in §4), who the home planet's people are
 - [ ] Planet, biome and crop list
 - [ ] Fauna behaviours and deterrent toolkit
 - [ ] Art style

@@ -1,5 +1,7 @@
 # Godot editor binaries and downloads (large, not project files)
 Godot_v*
+/godot.*
+*.tpz
 *.zip
 
 # OS / editor clutter

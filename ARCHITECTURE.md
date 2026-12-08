@@ -10,7 +10,7 @@ This document describes how the game is built. For what the game *is*, see `grow
 
 | Topic | Decision |
 |---|---|
-| Engine | Godot 4.7.2 (custom build with Voxel Tools, if the spike succeeds) |
+| Engine | Godot 4.7.2: Voxel Tools' custom build, with Voxel Tools as a **C++ module** (if the spike succeeds). The GDExtension version is a possible later switch, once it matures |
 | Language | GDScript, with static typing everywhere |
 | Content format | JSON files for data, GDScript files for behavior, loaded into a content registry |
 | Modding | The game itself is a mod: `core` is the base mod. Mods can contain data and scripts. Loaded with Godot Mod Loader |
@@ -312,6 +312,9 @@ A small, throwaway test project, separate from the real game, to check the risky
 6. Export: a Linux and a Windows build using Voxel Tools' export templates.
 7. **Headless:** the same terrain runs on a standalone headless server, with collision and navigation but no meshes or rendering.
 8. **Godot Mod Loader** works with this Godot build and can load our `core` base mod.
+9. *Optional:* repeat the checks with the **GDExtension** version on the official Godot 4.7.2, to know whether switching later is viable.
+ 
+**Why the module for now:** it's the author's main, most tested version, and feature-complete. Its drawbacks (custom editor and export templates, waiting for their release to upgrade Godot) are acceptable, and switching to the GDExtension later is cheap: same classes, and the terrain interface (§6.3) isolates the rest of the game. If we ever compile our own export templates (e.g. for Godot's built-in encryption), adding the module to that build costs almost nothing.
 
 **Outcome:** if all pass, adopt voxels. If something fundamental fails, use the fallback (heightmap plus placed rock models). Thanks to the terrain interface (§6.3), the rest of the architecture stays the same either way.
 

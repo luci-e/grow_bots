@@ -11,7 +11,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
 ## 2. Core pillars
  
 - **Short sessions:** one run takes about 30–60 minutes.
-- **Roguelike:** each run stands on its own and is procedurally generated.
+- **Consistent world, two ways to play:** fixed, persistent locations where your work has lasting effects, and procedurally generated landing sites for roguelike runs (§6).
 - **Meta-progression:** some things carry over between runs.
 - **Automation:** a must. Hybrid: you control one robot, helper bots and structures take over repetitive work (see §8).
 - **Non-violent:** fauna is deterred and never harmed.
@@ -60,7 +60,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 **Run loop (one session):**
 1. Take an order from a client (crops, amounts, due date)
-2. Land on a procedurally generated planet
+2. Land on the planet: at a fixed location, or at a procedurally generated site
 3. Scout the terrain and find where each crop can grow
 4. Plant, tend and automate (helper bots, structures)
 5. Keep the local fauna away from the crops
@@ -79,7 +79,11 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
 ### The solar system
 - The game takes place in **one solar system** with a fixed set of planets and moons *(about 5–7)*.
 - **Planets are consistent:** each always has the same flora, fauna, chemistry, climate and seasons. Learning a planet pays off, and its manual pages fill up over time.
-- **Landing sites are procedural:** each order sends the crew to a region of a planet (polar, equatorial, volcanic, coastal, an old mining area…), and that region's map is generated fresh from the planet's rules. Runs stay roguelike while planets stay familiar. A whole planet holds many missions.
+- **Two kinds of landing site** (hybrid):
+  - **Fixed locations (scenarios):** specific, named places on a planet, always the same map, and **saved**. What you do there has lasting effects: cleaning up radioactive ground stays clean, and the place remembers you. They suit story orders and long-term projects (e.g. restoring an old mining site over several orders).
+  - **Procedural sites:** "anywhere else" on the planet. The map is generated fresh from the planet's rules (terrain mix, flora, fauna, chemistry) and is not kept after the run. Classic roguelike runs.
+  - Both kinds follow the same planet rules, so the world always feels consistent. A whole planet holds many missions.
+  - *(TBD: what exactly persists at a fixed location: soil changes only, or also structures, planted crops, tamed creatures? Are fixed locations hand-made or generated once and then saved?)*
 - **Physics hold together:** planets closer to the star are brighter and hotter, further ones dim and cold. Light and temperature follow from orbits, seasons from each planet's orbit and tilt.
 - **Home planet:** breathable air and the easiest conditions; the tutorial and starting area. Robots do the farming here too (why do the hard work if you have robots?), but the crew can walk outside without spacesuits.
 - **Other planets and moons,** each with its own identity, unlocked with reputation. *Examples:* a hot bright inner planet, a frozen outer moon, a volcanic sulfur world, a tidally locked planet with day and night sides, an old mined-out planet for cleanup orders.
@@ -88,7 +92,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 ### Orders and maps
 - The level objective comes from the client's order: a number of crates per crop type.
-- **Every order can be fulfilled:** when a landing site is generated, the generator checks there's enough reachable ground suited to each ordered crop, and adjusts or rerolls the map if not.
+- **Every order can be fulfilled:** when a procedural site is generated, the generator checks there's enough reachable ground suited to each ordered crop, and adjusts or rerolls the map if not.
 - **Orders fit the planets:** a client who wants a sulfur-loving crop sends you to the volcanic world. Orders and planets reinforce each other.
 - Each planet has several terrain types that look visibly different (e.g. red clay, dark loam, pale sand, volcanic ash, spongy moss).
  
@@ -435,7 +439,9 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [ ] Meta-progression: what reputation unlocks, market prices, upgrade tree
 - [ ] Scoring formula and outcome tiers
 - [x] Game world: **one solar system, fixed planets (home planet + ~5–7), procedural landing sites; travel takes a little time** (§6)
-- [ ] Procedural generation of landing sites (details)
+- [x] World structure: **hybrid: fixed, saved locations (scenarios, lasting effects) + procedural sites (roguelike runs)** (§6)
+- [ ] Fixed locations: what persists; hand-made or generated-then-saved
+- [ ] Procedural sites: generation details
 - [ ] The planets: a first list with identities
 - [ ] Planet, biome and crop list
 - [ ] Fauna behaviours and deterrent toolkit

@@ -1,0 +1,6 @@
+{
+	"id": "core:harvest",
+	"type": "action",
+	"script": "scripts/actions/harvest.gd",
+	"target": "object[core:harvestable]"
+}

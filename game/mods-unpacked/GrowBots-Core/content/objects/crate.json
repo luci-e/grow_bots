@@ -1,0 +1,5 @@
+{
+	"id": "core:crate",
+	"type": "object_type",
+	"script": "scripts/objects/crate.gd"
+}

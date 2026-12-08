@@ -1,0 +1,1 @@
+{"id": "broken:bad_range2", "type": "base:crop", "name": "Bad", "ranges": {"moisture_pct": [40, 20]}, "growth_days": 1}

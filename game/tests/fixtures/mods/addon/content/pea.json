@@ -1,0 +1,2 @@
+{"id": "addon:pea", "type": "base:crop", "name": "Pea", "ranges": {"moisture_pct": [10, 30]}, "growth_days": 3,
+ "my_mod_data": {"anything": true}}

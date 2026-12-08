@@ -1,0 +1,9 @@
+{
+	"id": "core:soil_material",
+	"type": "content_type",
+	"schema": {
+		"name": {"kind": "string"},
+		"color": {"kind": "color", "optional": true},
+		"elements": {"kind": "dict", "optional": true}
+	}
+}

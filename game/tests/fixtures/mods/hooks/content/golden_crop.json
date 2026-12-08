@@ -1,0 +1,3 @@
+{"id": "hooks:golden", "type": "core:crop", "name": "Golden", "metabolism": "oxygen_photosynthesis",
+ "ranges": {"moisture_pct": [20, 40], "temperature_c": [0, 40], "light_klux": [10, 100]},
+ "growth_days": 1, "behavior": "scripts/golden.gd"}

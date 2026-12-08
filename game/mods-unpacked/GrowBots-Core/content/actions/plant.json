@@ -1,0 +1,9 @@
+{
+	"id": "core:plant",
+	"type": "action",
+	"script": "scripts/actions/plant.gd",
+	"target": "point",
+	"params": {
+		"species": {"kind": "ref", "ref": "core:crop"}
+	}
+}

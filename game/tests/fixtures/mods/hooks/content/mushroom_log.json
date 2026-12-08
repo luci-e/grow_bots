@@ -1,0 +1,2 @@
+{"id": "hooks:mushroom_log", "type": "object_type", "script": "scripts/mushroom_log.gd",
+ "traits": ["core:harvestable"], "harvest_count": 3}

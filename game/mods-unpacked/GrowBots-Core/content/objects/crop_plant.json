@@ -1,0 +1,8 @@
+{
+	"id": "core:crop_plant",
+	"type": "object_type",
+	"script": "scripts/objects/crop_plant.gd",
+	"traits": [
+		"core:harvestable"
+	]
+}

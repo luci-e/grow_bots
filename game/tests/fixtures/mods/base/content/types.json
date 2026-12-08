@@ -1,0 +1,6 @@
+{"id": "base:crop", "type": "content_type", "schema": {
+	"name": {"kind": "string"},
+	"ranges": {"kind": "range_set", "keys": ["moisture_pct"]},
+	"growth_days": {"kind": "number", "min_exclusive": 0},
+	"soil": {"kind": "ref", "ref": "base:soil", "optional": true}
+}}

@@ -26,7 +26,7 @@ This document describes how the game is built. For what the game *is*, see `grow
 
 1. **The server is in charge, and every player is a client.** One server runs the real simulation. Every player, including whoever started the server, connects to it as a client, sends commands and receives results. **Single player is a server on your own machine with only you connected,** so multiplayer exists from day one.
 2. **Data is the truth, scenes are the view.** Game rules and state live in plain data objects. Nodes and scenes display them, and handle what the engine is good at (physics, rendering, animation, input, UI).
-3. **The game is a mod of itself.** The engine code (simulation framework, registry, networking, saving) contains no content at all. Every crop, creature, part, planet, client and manual page, and any behavior specific to them, lives in mods. Our own content is simply the first mod, called `core`. This guarantees the modding system can do everything the game does.
+3. **The game is a mod of itself.** The engine code (simulation framework, registry, networking, saving) contains no content and no game rules at all: it doesn't even know what a crop or soil is (§5.1). Every crop, creature, part, planet, client and manual page, and any behavior specific to them, lives in mods. Our own content is simply the first mod, called `core`. This guarantees the modding system can do everything the game does.
 4. **Third-party tools sit behind our own interfaces.** The rest of the game never talks to Voxel Tools directly, so it can be replaced.
 5. **Separate where it pays off, use Godot the normal way everywhere else.** No separation for its own sake.
 
@@ -63,27 +63,31 @@ This document describes how the game is built. For what the game *is*, see `grow
 - Same idea as Factorio (whose own content is the "base" mod) and RimWorld ("Core").
  
 ### 4.2 What a mod contains
+Godot Mod Loader's layout: one folder per mod, named `Namespace-Name`.
 ```
-mods/core/
-  mod.json                 name, version, dependencies, load order
-  content/                 JSON definitions, one folder per type
-    elements/  gases/  crops/  creatures/  parts/  tools/
-    machines/  structures/  planets/  locations/  clients/
-  scripts/                 GDScript behaviors (optional)
+mods-unpacked/GrowBots-Core/
+  manifest.json            Godot Mod Loader manifest: name, version, dependencies, description, link
+  mod_main.gd              entry script Godot Mod Loader requires (can be empty)
+  content/                 JSON definitions, one file each, one folder per type (folders are for humans)
+    types/  objects/  actions/  crops/  planets/  soil_materials/  ...
+  scripts/                 GDScript: object types, actions, behaviors (hooks)
   assets/                  models, textures, sounds, manual illustrations
   manual/                  manual page text
 ```
-- **Data** (JSON): definitions with fields the engine understands.
-- **Scripts** (GDScript, optional): behavior that data can't express. A definition points to its script, e.g. `"behavior": "core:scripts/crops/ember_vine.gd"`.
+- **Data** (JSON): definitions with fields the engine understands (`src/registry/content_schemas.gd`). Extra fields are kept, for the mod's own scripts.
+- **Scripts** (GDScript, optional): behavior that data can't express. A definition points to its script with a path relative to the mod folder (`"script": "scripts/sprinkler.gd"`) or a `res://` path.
 - A mod can be **data only**, **scripts only**, or both.
+- **Content namespace:** the prefix of the mod's IDs, set in `manifest.json` under `extra.grow_bots.content_namespace` (`"core"` for the base mod). Defaults to the mod's name in lowercase.
+- **Load order** comes from Godot Mod Loader (dependencies). Every mod should list `GrowBots-Core` as a dependency so it loads after `core`.
  
 ### 4.3 IDs and validation
 - Every definition has a **namespaced ID**: `core:ember_vine`, `core:frame_m_hauler`, `mymod:glow_melon`.
 - Every JSON file is **validated** on load (required fields, types, references to other IDs exist). Errors name the mod, file and field. A broken mod is reported, not a crash.
+- A mod can only create IDs in its own namespace. Reusing an existing ID from any namespace **overrides** it (the whole definition is replaced).
 - Manual pages reference their definition by ID, so a modded plant brings its own manual entry.
  
 ### 4.4 Scripting API: extension points
-Scripts plug into defined **extension points** instead of patching engine code, as **hooks**, **listeners** or whole new **systems** (§5.4, §5.5). *Candidates:*
+Scripts plug into the simulation as **object types**, **actions**, **hooks** and **listeners** (§5), instead of patching engine code. *Candidates:*
 - **Crops:** custom growth rules, effects on surrounding soil, special harvest results.
 - **Creatures:** behaviors (wander, eat, flee, tame) and new ones.
 - **Machines and structures:** custom processing and effects.
@@ -101,8 +105,8 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
 - **All players need the same mods and versions.** The host checks this when someone joins.
 - Simulation scripts **run on the host only** (host-authoritative), so they don't need to be deterministic.
 - **Joining with different mods:** the server sends its **mod list**. For each mod the player is missing or has in a different version, the game shows the mod's self-description and where to get it, and the player chooses. Optionally the server can offer the mod files directly, but only after the player explicitly accepts.
-- **Each mod describes itself** in `mod.json`: required name, ID and version; optional description, author, homepage, download link, checksum, dependencies.
-- **Loader:** we use the community **Godot Mod Loader** instead of writing our own. Its manifest format becomes our `mod.json`. *(To verify: it supports Godot 4.7, and loading our own base content as a mod.)*
+- **Each mod describes itself** in its `manifest.json`: required name, namespace, version, description, link and dependencies; optional authors, tags, longer description.
+- **Loader:** we use the community **Godot Mod Loader** (v7.0.1, in `addons/`) instead of writing our own. Its `manifest.json` is our mod description. *Verified: it runs on Godot 4.7 headless and loads `core` as an ordinary mod.* Its game version check uses `0.1.0`, set in its option profiles.
  
 **Example definition (placeholder):**
 ```json
@@ -127,87 +131,97 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
 
 ## 5. Simulation
 
-### 5.1 Structure
-- A single **`Simulation` node** (on the server) owns all simulation objects and advances them.
-- **State objects** are **`RefCounted`** classes with typed fields: plain data, no scene tree, no rendering. They don't emit signals and don't know who is listening.
-- **Systems** hold the logic: `ClockSystem`, `EnvironmentSystem`, `SoilSystem`, `CropSystem`, `OrderSystem`, … Each tick, systems run in a **fixed order** (§5.5) and update the state.
-- **Two tick rates:**
-  - **Physics:** 60 Hz, handled by Godot and Jolt (robots, creatures). On the server, physics is one more source of commands (e.g. `Trample(crop)`).
-  - **Simulation tick:** fixed **4 Hz**, for the clock, environment, soil, crops, orders, machines, energy bookkeeping. Every tick advances time by the same amount, so tests can run thousands of ticks instantly.
-- The **game clock** (in-game days, seasons, order deadlines) is part of the simulation and saved with it.
-- **Randomness:** one seeded random generator, stored in the world, so tests are repeatable. (Networking doesn't need determinism.)
+### 5.1 Building blocks
+The engine knows **no game nouns**: no crops, no soil, no water. It provides a few generic building blocks, and every mod, `core` included, declares its things with them:
 
-### 5.2 Commands
-- Every action is a **command object**: `Plant(point, crop)`, `Water(point, amount)`, `Harvest(crop)`, `Deliver(crate, order)`, later `UseTool(robot, hand, target)`, `Dig(position, radius)`, …
-- A command has `validate(world) → error or null` and `apply(world)`. A rejected command produces a `command_rejected` event with the reason.
-- **Sources:** player input, robots and helpers, mod listeners, physics, the server console, tests. All produce the same commands.
-- Clients send commands to the server by RPC. The server **applies a command as soon as it arrives** (between ticks, on the main thread) and sends its events right away, so actions don't wait up to 250 ms for the next tick.
-- Two commands on the same thing: first come, first served; the second is rejected.
+| Building block | What it is | Declared in a mod as |
+|---|---|---|
+| **Content type** | A kind of definition and its schema: crop species, planets, soil materials | `"type": "content_type"` + `schema` |
+| **Object type** | Things in the world with an ID: a crop, a crate, the clock. Fields (§5.4) are objects too | `"type": "object_type"` + `script` (extends `SimObject`), optional `"singleton": true` |
+| **Trait** | What an object *affords*: a contract listing the hooks it must (and may) provide | `"type": "trait"` + `required` / `optional` hook names; object types list their `traits` |
+| **Action** | A verb: plant, water, harvest. Exists on its own, with a default procedure | `"type": "action"` + `script` (extends `Action`) + `target` + `params` |
+| **Hook** | A method an object (or definition script) provides, called by a verb's procedure to fill in or change a step | `harvest_problem`, `harvest_yield`, `after_harvest`; a species' `on_harvest` |
+| **Event** | Plain-data notice of something that happened | emitted by objects and actions |
 
-### 5.3 Event flow
+- **Verbs, affordances, details.** A verb (action) exists on its own: name, icon, network message, rules, and the *default* way it happens. An object is subject to it by having a trait. The object fills in only the steps where it differs, through hooks, and most objects answer with data. So `core:harvest` is written once; an ordinary crop has no harvest code of its own; a mushroom log that isn't a crop at all can still be harvested (and stays in the world afterwards). A mod can also add a new verb to things it didn't make, by targeting an existing trait.
+- **Traits are checked at startup:** an object type missing a required hook is reported, naming its mod.
+- **Inheritance:** an object type whose script extends another's inherits its traits and matches `object:<that type>` targets.
+- **Singletons** (one per world: the clock, the environment, each field) are created with the world.
+- Objects refer to each other **by ID, never by holding them**. Saving, networking and mod scripts all need IDs anyway.
+- **Mods interact through shared names, not shared code.** A mod's sprinkler adds to `core:moisture` the same way `core:water` does; a mod's crop reads it the same way core's crops do. Field and object names are therefore part of the **mod API**: renaming or rescaling one is a breaking change.
+
+### 5.2 The tick
+A **`Simulation` node** (on the server only) drives a **`SimCore`** at a fixed **4 Hz**. Every tick advances time by the same amount, so tests run thousands of ticks instantly.
+
+```
+tick N:  1. every object with on_sim_tick() ticks:
+            - reads the world as it was at the start of tick N
+            - changes only its own state
+            - changes shared state only through requests to its owner (§5.3)
+         2. every owner resolves the requests it received
+         3. the tick's events are flushed to listeners
+         ──── consistent state for tick N+1 ────
+```
+
+- **Order doesn't matter within a tick:** everyone reads the same starting state, and requests are resolved by their owner. A mod never has to think about where it runs. *Test aid:* `SimCore.shuffle_tick_order` ticks objects in random order; results must not change.
+- **Physics is not part of the tick.** The 60 Hz work belongs to physics nodes (§5.7); simulation objects only have `on_sim_tick`.
+- **The game clock** is an object in `core` (`core:clock`); a day is 20 real minutes (4,800 ticks), set in its JSON.
+- **Randomness:** one seeded generator in the world, so tests are repeatable.
+
+### 5.3 Shared state: requests and owners
+**The owner of a piece of state resolves conflicts over it, not the objects asking.** Requests come in three kinds:
+
+| Kind | Example | Resolved by |
+|---|---|---|
+| **Add** | sprinkler +3, crop shade on a light field | summing: order never matters |
+| **Take** from a limited supply | evaporation, crops drinking, two crops wanting the same nitrogen | if there's enough, everyone gets what they asked; otherwise everyone gets the same share of what's there. Never below zero. Takers can read what they got (`granted()`) on the next tick |
+| **Exclusive** | two helpers grab the same crate | one wins (lowest ID), the other gets "denied" *(not built yet)* |
+
+- **Anything that removes from a limited quantity is a take**, not a negative add (so evaporation can't drive soil below zero).
+- Additions made this tick are available to takes in the same tick.
+- Objects learn what they actually received on the next tick (250 ms later). Crops grow from the *condition* at their spot (moisture %), not from what they drank, so they don't need it sooner. If something ever does, an optional `on_resolved` step can be added after resolution.
+
+### 5.4 Fields
+A **field** is a value spread over space on a grid (moisture, soil temperature, salinity). It's an object, extending the engine's `GridField`, and one field object updates its **whole grid** in its own tick (e.g. `core:moisture` runs evaporation over every point).
+- Points every `spacing_m` (1 m); only allocated (farmable) areas exist. Reads at any position are interpolated.
+- Field values change **only at resolution**, so the "read the start-of-tick state" rule is automatic for fields.
+- Effects between objects go **through fields or requests**, not by reading each other mid-tick: a crop shading its neighbours adds to a light field instead of neighbours checking its size.
+- *Later:* storage as per-chunk packed arrays for large maps (hidden inside `GridField`).
+
+### 5.5 Actions and commands
+- A **command** is plain data: `{action, target, params, player}`, e.g. `Command.make("core:water", Vector3(3, 0, 4), {"amount": 10})`. It can travel over the network as is.
+- An action's **target** is `"point"` (a position), `"object[<trait>]"` (any object with that trait), `"object:<type>"` (that type or its subtypes) or `"none"`. Its **params** are checked against the schema kinds of §4.3. Conditions ("is it ripe?") are not part of the target: the object's hooks answer them, with a reason.
+- The engine checks target and params, then the action's `validate()` (which usually asks the object's hooks); if anything fails, a `command_rejected` event says why. Otherwise `apply()` runs, requests are resolved and events flushed.
+- **Commands apply as soon as they arrive** (between ticks), so players don't wait for the next tick. Two commands on the same thing: first come, first served.
+- **"What can I do with this?"**: `SimCore.actions_for(target)` lists the actions whose target matches. Menus are built from that, so a mod's new action shows up automatically.
+- **Sources:** player input, robots and helpers, mod listeners, physics (e.g. `Trample(crop)`), the server console, tests. All produce the same commands.
+
+### 5.6 Events and listeners
 **Only the simulation emits events, and they only flow outward.** Listeners can read the state; the only way they can change it is by sending a command.
 
 ```
- SOURCES                              SIMULATION (server only)                LISTENERS (read only)
- player input   ─┐                   on arrival: apply command ──┐            presentation (3D, UI)
- robots/helpers ─┤                   each tick:                  │            network → clients
- mod listeners  ─┼─► commands ──────► systems in fixed order:    ├─► events ─► mod listeners
- physics        ─┤                      clock → environment →    │            tests, debug log
- console, tests ─┘                      soil → crops → orders ───┘                 │
-        ▲                               (mod hooks called inside)                  │
-        └──────────────── listeners may only send commands ◄───────────────────────┘
+ SOURCES                                 SIMULATION (server only)              LISTENERS (read only)
+ player input   ─┐                      on arrival: action ──────┐             presentation (3D, UI)
+ robots/helpers ─┤                      each tick:               │             network → clients
+ mod listeners  ─┼─► commands ─────────► 1. objects tick         ├─► events ─► mod listeners
+ physics        ─┤                       2. owners resolve       │             tests, debug log
+ console, tests ─┘                         (hooks called inside) ┘                  │
+        ▲                                                                           │
+        └──────────────────── listeners may only send commands ◄────────────────────┘
 ```
 
-- **Events are plain data:** `{type: "crop_stage", crop: 42, stage: "mature", tick: 1830}`. The network, logs and tests all use the same format.
-- **Kinds:** results of commands (`planted`, `watered`, `harvested`, `delivered`, `command_rejected`) and changes found by systems (`crop_stage`, `crop_withered`, `day_started`, `order_deadline`, `order_rated`).
-- **Systems don't react to each other's events.** They read the state directly: `OrderSystem` reads the clock to find deadlines instead of waiting for a "new day" event. Chain effects (a withered crop poisons the soil, which hurts its neighbours) happen through state on the next tick. No event cascades, and the order of everything in a tick is clear.
-- **Events are flushed at the end of each tick** (and after each command), so listeners always see a complete, consistent state. Their commands run afterwards: no recursion, a tick always finishes.
-- **Continuous values** (moisture, growth %) are **not** events. Presentation reads them from the state; the network sends them as state changes (§9.1).
-- Presentation listens to one **event source**: the local simulation on the server, or the network on a client. It can't tell the difference.
+- **Events are plain data:** `{type: "crop_stage", crop: 42, stage: "mature", tick: 1830}`. The network, logs and tests all use them.
+- **Flushed after every tick and every command**, so listeners always see a consistent state. Commands they send are queued and applied afterwards: no recursion, a tick always finishes. A runaway loop of listeners is stopped after 10,000 commands in a row.
+- **Continuous values** (moisture, growth %) are **not** events: presentation reads them from the state; the network sends them as state changes (§9.1).
+- Presentation listens to one **event source**: the local simulation on the server, or the network on a client.
+- **Hooks vs listeners:** hooks run *inside* the tick or action and can change its result (a golden crop doubling its harvest); they can't send commands. Listeners run *after* and can only send commands.
 
-### 5.4 Mods: hooks and listeners
-Mod scripts plug in at two points (the extension points of §4.4):
-
-| | **Hooks** | **Listeners** |
-|---|---|---|
-| Run | **Inside** the tick, called by a system at a fixed point | **After** the tick, on the flushed events |
-| Example | `crop.on_harvest(ctx) → yield`: a cursed crop refuses at night, a fertilizer doubles the yield | after `harvested`, a helper script replants |
-| Can | Read the world, change the result of what the system is doing | Read the world, send commands |
-| Can't | Send commands or emit events (the system emits them) | Change state directly |
-
-Hooks must be fast: they run on the server for every crop, every tick where they apply.
-
-### 5.5 Systems and their order
-- Systems **register** with a position relative to others: `{"id": "mymod:sprinkler", "after": ["core:soil"], "before": ["core:crops"]}`.
-- The registry sorts them once at load. If the constraints can't be satisfied, it reports an error naming the mods involved.
-- `core`'s own systems register the same way, so a mod can add a step anywhere in the tick.
-
-### 5.6 Entities and IDs
-- Every simulation object gets a **unique integer ID** from the world.
-- Objects refer to each other **by ID, never by direct reference.** Saving, networking and mod scripts need IDs anyway, and this avoids reference cycles between RefCounted objects.
-- `WorldState` keeps a dictionary from ID to object, plus a lookup per type.
-
-### 5.7 Main simulation objects
-| Object | Holds |
-|---|---|
-| `WorldState` | Everything for the current run: terrain, soil, atmosphere, entities |
-| `TerrainShape` | The authoritative terrain shape (§6) |
-| `SoilField` | Sparse soil data near the surface (§7) |
-| `Atmosphere` | Planet gas mix and pressure; season and time-of-day modifiers |
-| `CropState` | One planted crop: definition ID, position, growth, quality, health |
-| `RobotState` | Assembled parts, derived stats (weight, slots, energy use), batteries, held tools, cargo |
-| `ItemState` | Any carryable thing: crate (with contents), tool, battery, tow cable |
-| `StructureState` | Placed machines and structures, their inputs, outputs and effects |
-| `CreatureState` | Fauna: species, behavior state, tameness |
-| `OrderState` | Active order: client, requested crates, deadline, progress |
-| `MetaState` | Shared save: reputation, money, unlocks, knowledge, calendar, fixed-location changes |
-
-### 5.8 Robots and creatures: the hybrid case
+### 5.7 Robots and creatures: the hybrid case
 Things that move with physics are split in two:
-- a **node** (`CharacterBody3D` with Jolt) for movement and collision, which owns the position
-- a **state object** (`RobotState`, `CreatureState`) for everything else
+- a **node** (`CharacterBody3D` with Jolt) for movement and collision at 60 Hz
+- an **object** (`RobotState`, `CreatureState`) for everything else, ticking at 4 Hz
 
-The node reports movement to the state ("moved 2 m"); the state computes the energy cost from total weight and locomotion. A robot's **controller** (player input or helper logic) decides what it does. Same robot, different brain.
+The node records movement ("moved 2 m"); on its next tick the object charges the energy cost from total weight and locomotion. A robot's **controller** (player input or helper logic) decides what it does by sending commands. Same robot, different brain.
 
 ---
 
@@ -273,7 +287,7 @@ Godot's high-level multiplayer (ENet). The **server** is authoritative (§9.2 co
 |---|---|
 | **World edits** (terrain, soil changes) | **Sequenced operations.** The host numbers every edit; clients apply them in order to their own copy. Periodically, everyone computes a **checksum per chunk**; on a mismatch, the host resends that chunk's data. Small drifts get repaired, never "out of sync" game over. |
 | **Moving things** (robots, creatures) | **Host state sync.** The host sends positions and state (Godot `MultiplayerSynchronizer`); clients interpolate. Jolt isn't deterministic across machines, so clients don't simulate these themselves. |
-| **Slow simulation** (crops, machines, orders, clock) | **Host simulates, clients receive changes:** the events (§5.3), plus per-chunk state changes for continuous values (moisture, growth) a few times a second. Clients don't simulate. |
+| **Slow simulation** (crops, machines, orders, clock) | **Host simulates, clients receive changes:** the events (§5.6), plus per-chunk state changes for continuous values (moisture, growth) a few times a second. Clients don't simulate. |
 
 - **Commands** from clients go to the host by RPC, are validated, then applied.
 - **Joining mid-run:** the host sends a snapshot of the world state, then the client follows the normal update stream.
@@ -321,11 +335,15 @@ grow_bots/
   ARCHITECTURE.md         this file
   game/                   the Godot project
     project.godot
-    addons/               third-party plugins (e.g. GUT for tests)
-    mods/core/            the base mod: JSON content, scripts, assets, manual (§4)
+    .gutconfig.json       test settings
+    addons/               third-party: mod_loader + JSON_Schema_Validator (Godot Mod Loader), gut (tests)
+    mods-unpacked/
+      GrowBots-Core/      the base mod: JSON content, scripts, assets, manual (§4)
     src/                  the engine: no content in here
-      registry/           mod loading, content registry, IDs, validation, mod API
-      sim/                simulation objects and the Simulation node (§5)
+      game.gd             autoload "Game": builds the content registry at startup
+      main.tscn/.gd       placeholder main scene
+      registry/           content registry and validation, Mod Loader bridge
+      sim/                simulation framework (§5): SimCore, WorldState, SimObject, GridField, Action, Command
       terrain/            terrain model, edit operations, Voxel Tools adapter (§6)
       soil/               soil field (§7)
       nav/                navigation baking (§8)
@@ -333,11 +351,22 @@ grow_bots/
       save/               saving and migrations (§10)
       presentation/       scenes and scripts that display the simulation
       ui/                 menus, HUD, the manual
-    tests/                automated tests
+    tests/
+      unit/               GUT tests
+      fixtures/mods/      small test mods (good, overriding, broken)
 ```
 
+- **Autoload order:** `ModLoaderStore`, `ModLoader` (must be first, Godot Mod Loader checks), then `Game`.
+- **All rules live in mods.** The clock, the environment, moisture, crops, crates and the plant/water/harvest actions are scripts in `GrowBots-Core/scripts/`, declared by its JSON. A mod can override any of them by ID.
 - **Tests:** GUT (Godot Unit Test) for simulation code. Rules like "does this crop grow at 25 °C with low nitrogen" are tested without opening a 3D scene.
 - **Naming:** Godot's GDScript style guide (snake_case files and functions, PascalCase classes).
+
+**Running it** (from `grow_bots/`, with the Voxel Tools editor binary):
+```
+./godot.linuxbsd.editor.x86_64 --headless --path game --import                      # first time, or after adding classes
+./godot.linuxbsd.editor.x86_64 --headless --path game -s addons/gut/gut_cmdln.gd    # all tests
+./godot.linuxbsd.editor.x86_64 --headless --path game                               # main scene: list content, run one day
+```
 
 ---
 
@@ -345,28 +374,31 @@ grow_bots/
 
 The first code is the **simulation alone**: headless, no physics, no robots, no 3D. Commands act directly on world objects. Robots come later as one more source of the same commands. The terrain sits behind its interface (§6.3), so a flat stand-in is enough for now; Voxel Tools comes later (§12.9).
 
+**Status:** ✅ mods, registry, simulation framework (§5), clock, environment, moisture, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
+
 **Goal:** load `core` through Godot Mod Loader, set up a plot from a scenario, plant, water, let crops grow over in-game days, harvest into crates, deliver to an order, get it rated, save and load. All of it driven by tests and a command-line runner.
 
 ### 12.1 Mods and registry
-- **Godot Mod Loader** loads `core` and any other mods (scripts, load order).
+- **Godot Mod Loader** loads `core` and any other mods (scripts, load order). ✅ *Done.*
 - Our **registry** reads each loaded mod's `content/` JSON, validates it (required fields, types, referenced IDs exist) and reports errors by mod, file and field.
-- It also registers **systems** and sorts them (§5.5).
+- The engine knows only `content_type`, `object_type` and `action`; every other type and its schema is declared by `core`. ✅ *Done.*
 - **Minimal `core` content:** 2 crops with different ranges, 1 soil material, 1 planet (air temperature curve, light curve), 1 crate, 1 client, 1 test scenario.
-- **To verify first:** Godot Mod Loader runs on 4.7, works headless, and loads `core` as an ordinary mod.
+- ✅ *Verified:* Godot Mod Loader runs on 4.7, works headless, and loads `core` as an ordinary mod.
 
 ### 12.2 Time
-- Fixed 4 Hz tick (§5.1).
+- Fixed 4 Hz tick (§5.2). ✅ *The clock is `core:clock`.*
 - **One in-game day = 20 real minutes** (4,800 ticks). Tunable.
 - Skipping time (tests, later sleeping or travel) just runs ticks without waiting.
 
 ### 12.3 Space and terrain
 - Metres, Y up. **Chunks** of 16 × 16 m columns (soil storage now; navigation and sync later).
-- **`FlatTerrain`** implements the terrain interface: constant height, one farmable rectangle, `apply_edit` does nothing yet.
+- **`FlatTerrain`** implements the terrain interface: constant height, one farmable rectangle, `apply_edit` does nothing yet. ⏳ *For now the farmable area is simply the rectangle allocated in the moisture field.*
 
 ### 12.4 Environment
 - **Air temperature:** a daily curve from the planet JSON (cold at night, warm in the afternoon).
 - **Light (klux):** zero at night, peak at noon, computed from the time of day.
 - Not yet: seasons, weather, atmosphere effects.
+- ✅ *Done as `core:environment`.* Crops judge light by the **day's peak**, not the current value; otherwise every night would count as a lack of light.
 
 ### 12.5 Soil
 - Points every **1 m**, interpolated. Per point: **soil material ID, moisture %, temperature offset.** Elements come later.
@@ -374,6 +406,7 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - **Evaporation:** each tick moisture drops, faster when hot.
 - No spreading between points yet.
 - Soil temperature = air temperature + the point's offset.
+- ✅ *Moisture done as the `core:moisture` field:* starts at 30 %, evaporates 15 %/day at 20 °C (5 % more per °C above, as a take), watering adds the amount at the point and half to the 4 neighbours. ⏳ Soil material and temperature offset.
 
 ### 12.6 Crops
 - **Fitness per condition:** 1 inside the crop's range, falling off smoothly outside it.
@@ -383,18 +416,19 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - **Health** drops while fitness is near 0 and recovers otherwise. At 0 the crop **withers**. Slow and clearly signposted, never a surprise.
 - One crop per soil point (1 m spacing).
 - Mod hook: `on_harvest` (and the crop's `behavior` script, if any).
+- ✅ *Done as `core:crop_plant`, which is `core:harvestable`.* Falloff outside a range: linear to 0 over half the range's width (at least 1 unit), so narrow-range crops are also less tolerant. Suffering below fitness 0.25; a full day of fitness 0 kills. Crops drink 5 %/day (a take). The species' `behavior` script can define `static func on_harvest(ctx, crop, result)`.
 
 ### 12.7 Orders
 - An order: **client, items** (crop, count, minimum quality), **deadline** in game days.
 - `Deliver(crate, order)` counts the crate's contents towards the order.
-- At completion or the deadline, `OrderSystem` gives an **outcome tier** (e.g. missed, partial, good, excellent) from count, quality and timing, as an `order_rated` event. Reputation comes later.
+- At completion or the deadline, the order board (a singleton object) gives an **outcome tier** (e.g. missed, partial, good, excellent) from count, quality and timing, as an `order_rated` event. Reputation comes later.
 
 ### 12.8 Saving, scenarios and tests
 - **Saving:** every state class has `to_dict()` / `from_dict()`; the world is written as JSON with a `"version"` field. **Required test:** save → load → save gives identical files.
 - **Scenario:** a JSON in a mod describing the starting world: plot, delivery point, items (crates, seeds), orders.
 - **Headless runner:** loads mods and a scenario, runs a script of timed commands, prints events and a summary:
   `godot --headless -- --scenario=core:test_plot --script=plant_and_harvest.json`
-- **GUT tests:** fitness math, evaporation, command validation, system ordering, save round-trip, and one full loop (plant → water → grow → harvest → deliver → rated).
+- **GUT tests:** fitness math, fields (adds, fair takes, never negative), command validation, tick order not changing results, save round-trip, and one full loop (plant → water → grow → harvest → deliver → rated).
 - **Debug viewer:** a top-down 2D view of the plot: soil moisture as color, crops as dots, time-speed buttons. For tuning numbers by eye. Reads the event source like any presentation.
 
 ### 12.9 Later milestones

@@ -1,0 +1,1 @@
+{"id": "broken:bad_range", "type": "base:crop", "name": "Bad", "ranges": {"other": [1, 2]}, "growth_days": 0, "soil": "base:bean"}

@@ -1,0 +1,1 @@
+{"id": "base:poke", "type": "action", "script": "scripts/bump.gd", "target": "object:base:counter"}

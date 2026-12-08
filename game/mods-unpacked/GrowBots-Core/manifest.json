@@ -1,0 +1,18 @@
+{
+	"name": "Core",
+	"namespace": "GrowBots",
+	"version_number": "0.1.0",
+	"description": "The base game: every crop, planet and rule of Grow Bots.",
+	"website_url": "https://github.com/luci-e/grow_bots",
+	"dependencies": [],
+	"extra": {
+		"godot": {
+			"authors": ["Grow Bots team"],
+			"compatible_game_version": ["0.1.0"],
+			"compatible_mod_loader_version": ["7.0.1"]
+		},
+		"grow_bots": {
+			"content_namespace": "core"
+		}
+	}
+}

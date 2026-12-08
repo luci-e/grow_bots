@@ -1,0 +1,9 @@
+{
+	"id": "core:water",
+	"type": "action",
+	"script": "scripts/actions/water.gd",
+	"target": "point",
+	"params": {
+		"amount": {"kind": "number", "min_exclusive": 0}
+	}
+}

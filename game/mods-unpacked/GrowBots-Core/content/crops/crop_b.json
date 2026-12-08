@@ -1,0 +1,12 @@
+{
+	"id": "core:crop_b",
+	"type": "core:crop",
+	"name": "Crop B",
+	"metabolism": "oxygen_photosynthesis",
+	"ranges": {
+		"moisture_pct": [50, 80],
+		"temperature_c": [20, 35],
+		"light_klux": [10, 50]
+	},
+	"growth_days": 3
+}

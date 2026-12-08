@@ -1,0 +1,2 @@
+{"id": "base:bump", "type": "action", "script": "scripts/bump.gd", "target": "none",
+ "params": {"amount": {"kind": "number"}}}

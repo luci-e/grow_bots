@@ -1,0 +1,10 @@
+{
+	"id": "core:planet",
+	"type": "content_type",
+	"schema": {
+		"name": {"kind": "string"},
+		"air_temperature_c": {"kind": "range"},
+		"peak_light_klux": {"kind": "number", "min": 0},
+		"default_soil": {"kind": "ref", "ref": "core:soil_material"}
+	}
+}

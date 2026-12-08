@@ -1,0 +1,6 @@
+{
+	"id": "core:environment",
+	"type": "object_type",
+	"script": "scripts/objects/environment.gd",
+	"singleton": true
+}

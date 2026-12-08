@@ -1,0 +1,1 @@
+{"id": "base:bean", "type": "base:crop", "name": "Bean", "ranges": {"moisture_pct": [20, 40]}, "growth_days": 2, "soil": "base:dirt"}

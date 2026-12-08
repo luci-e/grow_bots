@@ -1,0 +1,6 @@
+{
+	"id": "core:harvestable",
+	"type": "trait",
+	"required": ["harvest_problem"],
+	"optional": ["harvest_yield", "after_harvest"]
+}

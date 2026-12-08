@@ -1,0 +1,6 @@
+{
+	"id": "core:loam",
+	"type": "core:soil_material",
+	"name": "Loam",
+	"color": "#6b4a2b"
+}

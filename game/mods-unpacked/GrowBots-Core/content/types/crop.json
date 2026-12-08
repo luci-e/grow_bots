@@ -1,0 +1,13 @@
+{
+	"id": "core:crop",
+	"type": "content_type",
+	"schema": {
+		"name": {"kind": "string"},
+		"metabolism": {"kind": "string"},
+		"ranges": {"kind": "range_set", "keys": ["moisture_pct", "temperature_c", "light_klux"]},
+		"growth_days": {"kind": "number", "min_exclusive": 0},
+		"water_use_pct_per_day": {"kind": "number", "min": 0, "optional": true},
+		"elements": {"kind": "dict", "optional": true},
+		"behavior": {"kind": "string", "optional": true}
+	}
+}

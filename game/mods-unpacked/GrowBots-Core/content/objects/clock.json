@@ -1,0 +1,7 @@
+{
+	"id": "core:clock",
+	"type": "object_type",
+	"script": "scripts/objects/clock.gd",
+	"singleton": true,
+	"day_length_minutes": 20
+}

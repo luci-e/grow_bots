@@ -1,0 +1,1 @@
+{"id": "base:counter", "type": "object_type", "script": "scripts/counter.gd", "singleton": true}

@@ -485,7 +485,8 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Metabolism types: **oxygen photosynthesis, sulfur photosynthesis, chemosynthesis, methane makers** (§6)
 - [ ] Procedural sites: generation details
 - [ ] The planets: a first list with identities
-- [ ] Who lives in the solar system: who the clients are (proposal in §4), who the home planet's people are
+- [ ] Who lives in the solar system: who the clients are (proposal in §4)
+- [ ] Who the home planet's people are. *Options:* humans with no explanation; humanoids; a home world where several intelligent species evolved (freedom for players' characters and lore). Native life on other planets stays non-intelligent either way
 - [ ] Planet, biome and crop list
 - [ ] Fauna behaviours and deterrent toolkit
 - [ ] Art style

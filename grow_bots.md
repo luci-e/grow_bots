@@ -83,7 +83,9 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
   - **Fixed locations (scenarios):** specific, named places on a planet, always the same map, and **saved**. What you do there has lasting effects: cleaning up radioactive ground stays clean, and the place remembers you. They suit story orders and long-term projects (e.g. restoring an old mining site over several orders).
   - **Procedural sites:** "anywhere else" on the planet. The map is generated fresh from the planet's rules (terrain mix, flora, fauna, chemistry) and is not kept after the run. Classic roguelike runs.
   - Both kinds follow the same planet rules, so the world always feels consistent. A whole planet holds many missions.
-  - *(TBD: what exactly persists at a fixed location: soil changes only, or also structures, planted crops, tamed creatures? Are fixed locations hand-made or generated once and then saved?)*
+  - **What persists at a fixed location:** the **soil state** (chemistry, cleanup, long-term changes) and **landmarks** (e.g. a plaque from a grateful client, a restored spring, a special structure an order leaves behind).
+  - **Everything else is cleaned up after each run:** the crew packs structures, fences and machines back into crates and takes them along ("leave no trace" is part of the job). This also means structures are the crew's own equipment, carried from run to run. *(TBD: is packing up shown, or does it happen off-screen?)*
+  - *(TBD: are fixed locations hand-made, or generated once from a fixed seed, hand-tuned and saved as files?)*
 - **Physics hold together:** planets closer to the star are brighter and hotter, further ones dim and cold. Light and temperature follow from orbits, seasons from each planet's orbit and tilt.
 - **Home planet:** breathable air and the easiest conditions; the tutorial and starting area. Robots do the farming here too (why do the hard work if you have robots?), but the crew can walk outside without spacesuits.
 - **Other planets and moons,** each with its own identity, unlocked with reputation. *Examples:* a hot bright inner planet, a frozen outer moon, a volcanic sulfur world, a tidally locked planet with day and night sides, an old mined-out planet for cleanup orders.
@@ -115,6 +117,21 @@ Every spot of ground is described by a few variables measured in **real units**.
   - Near the edges of a range, or somewhat neglected → lower quality.
   - Way outside its ranges, or badly neglected → it doesn't grow at all.
   - Low quality still counts: delivering poor produce is better than delivering nothing (see §11).
+ 
+### Metabolism types
+Life needs a flow of electrons: something that gives them away (a donor) and something that takes them (an acceptor). Oxygen is Earth's favorite acceptor, but not the only one, so plants on different worlds can live in very different ways. Every plant has a **metabolism type**, shown in its manual entry:
+ 
+| Type | Needs | Gives off | Real-world basis | Where it fits |
+|---|---|---|---|---|
+| **Oxygen photosynthesizer** | light, CO₂, water | O₂ | Plants, algae | Home planet; oxygen-rich and CO₂-rich worlds |
+| **Sulfur photosynthesizer** | light, H₂S | sulfur (yellow deposits) | Green and purple sulfur bacteria | Volcanic and sulfurous worlds |
+| **Chemosynthesizer** | a chemical source (vents, H₂, H₂S, dissolved iron), **no light** | depends on the source (e.g. sulfur, rust deposits) | Deep-sea vent ecosystems | Dark, dim or underground places; around vents |
+| **Methane maker** | H₂, CO₂ | CH₄ | Methanogens (swamps, cow stomachs) | Cold, hazy, oxygen-poor worlds |
+ 
+- **Grounded limit:** metabolisms without oxygen release much less energy, so those plants grow **slower and smaller**, unless the spot is especially rich (e.g. right next to a vent).
+- **Plants change their surroundings** *(optional depth)*: oxygen crops slowly enrich the air in a greenhouse; sulfur crops leave deposits; methane makers add to the haze.
+- A planet's atmosphere and geology decide which metabolism types can live there (see Appendix A).
+- *(Speculative real science: life on Titan has been proposed that would "breathe" hydrogen and eat acetylene, producing methane. Unproven, but great inspiration.)*
  
 ### Soil chemistry: the elements
 The game simulates real soil chemistry: every spot of ground has amounts of many elements. Each crop only cares about a few of them, and players uncover the details gradually.
@@ -440,7 +457,9 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [ ] Scoring formula and outcome tiers
 - [x] Game world: **one solar system, fixed planets (home planet + ~5–7), procedural landing sites; travel takes a little time** (§6)
 - [x] World structure: **hybrid: fixed, saved locations (scenarios, lasting effects) + procedural sites (roguelike runs)** (§6)
-- [ ] Fixed locations: what persists; hand-made or generated-then-saved
+- [x] Fixed locations persist: **soil state and landmarks; everything else is packed up after each run** (§6)
+- [ ] Fixed locations: hand-made or generated-then-saved
+- [x] Metabolism types: **oxygen photosynthesis, sulfur photosynthesis, chemosynthesis, methane makers** (§6)
 - [ ] Procedural sites: generation details
 - [ ] The planets: a first list with identities
 - [ ] Planet, biome and crop list

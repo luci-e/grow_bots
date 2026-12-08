@@ -25,7 +25,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 - **Engine:** Godot 4.7.2 (stable). The project lives in `game/`.
 - **3D**, Forward+ renderer, Jolt physics
-- **Networking:** player-hosted (one player hosts and friends join, no dedicated servers). Uses Godot's built-in high-level multiplayer.
+- **Networking:** **self-hosted servers, Minecraft style.** We run no official servers. A player can start a server from the game and play on it (friends join), or run a standalone headless server on any machine so it's always online. Every player, host included, is a client of the server. Uses Godot's built-in high-level multiplayer. Details in `ARCHITECTURE.md`.
   - **Shared save files:** the save (reputation, unlocks, company progress) belongs to the group, not just to the host.
   - *(TBD: max players, likely 4; drop-in/drop-out mid-run; whether any member of the group can host the shared save; Steam integration later)*
 - **Data-driven content:** crops, creatures, parts and manual pages are defined as data files, not hard-coded. This makes adding content easy and makes the game naturally moddable.
@@ -473,7 +473,7 @@ The manual is a **core part of the game**, not just a help screen. Discovering a
 - [x] Between runs: **the ship is home** (hangout, order board, market, garage) (§4)
 - [ ] Fuel for take-off: gathering it as part of a run, or not?
 - [x] Humans: **playable, rare, slow and clumsy, no oxygen timer** (§4)
-- [x] Networking model: **player-hosted, shared save files** (§3)
+- [x] Networking model: **self-hosted servers (from the game or standalone headless), no official servers; shared save files** (§3)
 - [ ] Max player count, drop-in/drop-out
 - [x] Camera: **over-the-shoulder + drone view** (§3)
 - [ ] Meta-progression: what reputation unlocks, market prices, upgrade tree

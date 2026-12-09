@@ -1,0 +1,6 @@
+{
+	"id": "core:gravity_well",
+	"type": "object_type",
+	"script": "scripts/objects/gravity_well.gd",
+	"radius_m": 3
+}

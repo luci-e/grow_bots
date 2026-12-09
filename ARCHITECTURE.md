@@ -42,7 +42,7 @@ This document describes how the game is built. For what the game *is*, see `grow
 │                cameras, sound. Reads state, sends commands │
 ├───────────────────────────────────────────────────────────┤
 │ Simulation     plain data objects (RefCounted): world,    │
-│                soil, crops, robots, items, orders, clock   │
+│                soil, crops, robots, items, orders, planet  │
 ├───────────────────────────────────────────────────────────┤
 │ Content        read-only definitions from JSON            │
 │                (content registry)                          │
@@ -141,7 +141,7 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 |---|---|---|
 | **Content type** | A kind of definition and its schema: crop species, planets, soil materials | `"type": "content_type"` + `schema` |
 | **Quantity** | Something measurable over space: soil moisture, air temperature | `"type": "quantity"` + name, unit, default |
-| **Object type** | Things in the world with an ID: a crop, a crate, the clock, and field layers (§5.4) | `"type": "object_type"` + `script` (extends `SimObject`), optional `"singleton": true` |
+| **Object type** | Things in the world with an ID: a crop, a crate, the planet surface, and field layers (§5.4) | `"type": "object_type"` + `script` (extends `SimObject`) |
 | **Trait** | What an object *affords*: a contract listing the hooks it must (and may) provide | `"type": "trait"` + `required` / `optional` hook names; object types list their `traits` |
 | **Action** | A verb: plant, water, harvest. Exists on its own, with a default procedure | `"type": "action"` + `script` (extends `Action`) + `target` + `params` |
 | **Hook** | A method an object (or definition script) provides, called by a verb's procedure to fill in or change a step | `harvest_problem`, `harvest_yield`, `after_harvest`; a species' `on_harvest` |
@@ -150,7 +150,7 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 - **Verbs, affordances, details.** A verb (action) exists on its own: name, icon, network message, rules, and the *default* way it happens. An object is subject to it by having a trait. The object fills in only the steps where it differs, through hooks, and most objects answer with data. So `core:harvest` is written once; an ordinary crop has no harvest code of its own; a mushroom log that isn't a crop at all can still be harvested (and stays in the world afterwards). A mod can also add a new verb to things it didn't make, by targeting an existing trait.
 - **Traits are checked at startup:** an object type missing a required hook is reported, naming its mod.
 - **Inheritance:** an object type whose script extends another's inherits its traits and matches `object:<that type>` targets.
-- **Singletons** (one per world) are created with the world. They're kept for what's genuinely unique and not spatial (the clock; world-wide formula layers). Code should ask for *what* it needs (a quantity at a position) rather than for a specific object by name.
+- **No singletons, no lookups by name.** A world starts empty; whoever sets it up (a scenario, a test, the server) creates its objects, e.g. a `core:planet_surface` that lands on a planet. Code asks for *what* it needs (a quantity at a position), or follows an ID it was given (a layer asks its owner), never for a specific object by type. The engine knows no planet, clock or day.
 - Objects refer to each other **by ID, never by holding them**. Saving, networking and mod scripts all need IDs anyway.
 - **Mods interact through shared names, not shared code.** A mod's sprinkler adds to `core:soil_moisture` the same way `core:water` does; a mod's crop reads it the same way core's crops do. Quantity, trait and object names are therefore part of the **mod API**: renaming or rescaling one is a breaking change.
 
@@ -169,7 +169,10 @@ tick N:  1. every object with on_sim_tick() ticks:
 
 - **Order doesn't matter within a tick:** everyone reads the same starting state, and requests are resolved by their owner. A mod never has to think about where it runs. *Test aid:* `SimCore.shuffle_tick_order` ticks objects in random order; results must not change.
 - **Physics is not part of the tick.** The 60 Hz work belongs to physics nodes (§5.7); simulation objects only have `on_sim_tick`.
-- **The game clock** is an object in `core` (`core:clock`); a day is 20 real minutes (4,800 ticks), set in its JSON.
+- **The engine only counts ticks.** The tick is the *t* in xyzt: one global time everything is measured against. Days are `core`'s business, and there are two kinds:
+  - **Planet time** (where the sun is) is the same everywhere on a planet. The planet definition sets `day_length_minutes` (20 = 4,800 ticks); the `core:planet_surface` object turns ticks into hours and days and owns the formula layers that use them (temperature, light).
+  - **Local time** (how fast things happen here) is a quantity, `core:time_rate` (1 = normal). A gravity well is a layer that sets it to 0.5, and a mod's chrono-greenhouse could set it to 2. Anything with rates "per day" (growth, thirst, evaporation) converts them with `local_time.gd`, which samples `core:time_rate` and `core:day_length` at the spot. A crop in a gravity well grows at half speed but sees the same sun.
+  - The hour is *not* a quantity: it wraps around, so blending 23:00 and 01:00 would give noon.
 - **Randomness:** one seeded generator in the world, so tests are repeatable.
 
 ### 5.3 Shared state: requests and owners
@@ -389,7 +392,7 @@ grow_bots/
 ```
 
 - **Autoload order:** `ModLoaderStore`, `ModLoader` (must be first, Godot Mod Loader checks), then `Game`.
-- **All rules live in mods.** The clock, the quantities and their layers (moisture grid, temperature and light formulas, climate, heat), farm zones, planters, greenhouses, heaters, crops, crates, the `harvestable` trait and the plant/water/harvest actions are scripts in `GrowBots-Core/scripts/`, declared by its JSON. A mod can override any of them by ID.
+- **All rules live in mods.** The planet surface, the quantities and their layers (moisture grid, temperature, light and day-length formulas, climate, heat, time dilation), farm zones, planters, greenhouses, heaters, crops, crates, the `harvestable` trait and the plant/water/harvest actions are scripts in `GrowBots-Core/scripts/`, declared by its JSON. A mod can override any of them by ID.
 - **Tests:** GUT (Godot Unit Test) for simulation code. Rules like "does this crop grow at 25 °C with low nitrogen" are tested without opening a 3D scene.
 - **Naming:** Godot's GDScript style guide (snake_case files and functions, PascalCase classes).
 
@@ -406,7 +409,7 @@ grow_bots/
 
 The first code is the **simulation alone**: headless, no physics, no robots, no 3D. Commands act directly on world objects. Robots come later as one more source of the same commands. The terrain sits behind its interface (§6.3), so a flat stand-in is enough for now; Voxel Tools comes later (§12.9).
 
-**Status:** ✅ mods, registry, simulation framework (§5) with fields and layers, clock, temperature and light, soil moisture, farm zones, planters, greenhouses, heaters, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
+**Status:** ✅ mods, registry, simulation framework (§5) with fields and layers, planet time and local time rate, temperature and light, soil moisture, farm zones, planters, greenhouses, heaters, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
 
 **Goal:** load `core` through Godot Mod Loader, set up a plot from a scenario, plant, water, let crops grow over in-game days, harvest into crates, deliver to an order, get it rated, save and load. All of it driven by tests and a command-line runner.
 
@@ -418,8 +421,8 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - ✅ *Verified:* Godot Mod Loader runs on 4.7, works headless, and loads `core` as an ordinary mod.
 
 ### 12.2 Time
-- Fixed 4 Hz tick (§5.2). ✅ *The clock is `core:clock`.*
-- **One in-game day = 20 real minutes** (4,800 ticks). Tunable.
+- Fixed 4 Hz tick (§5.2). ✅ *Planet time from the planet definition, local time from `core:time_rate`; there is no clock object.*
+- **One in-game day = 20 real minutes** (4,800 ticks) on the test planet. Set per planet.
 - Skipping time (tests, later sleeping or travel) just runs ticks without waiting.
 
 ### 12.3 Space and terrain
@@ -451,9 +454,9 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - ✅ *Done as `core:crop_plant`, which is `core:harvestable`.* Falloff outside a range: linear to 0 over half the range's width (at least 1 unit), so narrow-range crops are also less tolerant. Suffering below fitness 0.25; a full day of fitness 0 kills. Crops take what their species `consumes` per day (crop A: 5 %/day of moisture); `ranges` and `consumes` are keyed by quantity. The species' `behavior` script can define `static func on_harvest(ctx, crop, result)`.
 
 ### 12.7 Orders
-- An order: **client, items** (crop, count, minimum quality), **deadline** in game days.
+- An order: **client, items** (crop, count, minimum quality), **deadline** in planet days (contracts follow the sun, not the local time rate).
 - `Deliver(crate, order)` counts the crate's contents towards the order.
-- At completion or the deadline, the order board (a singleton object) gives an **outcome tier** (e.g. missed, partial, good, excellent) from count, quality and timing, as an `order_rated` event. Reputation comes later.
+- At completion or the deadline, the order board (an object the world is set up with) gives an **outcome tier** (e.g. missed, partial, good, excellent) from count, quality and timing, as an `order_rated` event. Reputation comes later.
 
 ### 12.8 Saving, scenarios and tests
 - **Saving:** every state class has `to_dict()` / `from_dict()`; the world is written as JSON with a `"version"` field. **Required test:** save → load → save gives identical files.
@@ -493,3 +496,5 @@ In rough order, each building on the previous one:
 - Per-chunk layer index and packed grid storage, once maps get large (§5.4).
 - Placing things (planters, greenhouses) is a method on the object for now; it should become actions with the placement checks in `validate()`.
 - Hook script for crop species: currently a `static func` in a `behavior` script; may become an object-type subclass instead.
+- **Two kinds of day** (§5.2): `growth_days` counts local days, order deadlines count planet days. The UI must say which one it means ("matures in about 2 days at current conditions").
+- Per-tick cost: every crop and moisture point samples `core:time_rate` and `core:day_length` each tick. Fine at test sizes; cache per chunk if it shows up in profiles.

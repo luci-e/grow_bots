@@ -2,6 +2,7 @@
 	"id": "core:test_planet",
 	"type": "core:planet",
 	"name": "Test Planet",
+	"day_length_minutes": 20,
 	"air_temperature_c": [8, 24],
 	"peak_light_klux": 80,
 	"default_soil": "core:loam"

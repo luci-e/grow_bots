@@ -8,6 +8,7 @@ extends SimObject
 ## - fitness per quantity: 1 inside the species' range, falling off outside it
 ## - overall fitness = the lowest one (Liebig's law of the minimum); `limiting`
 ##   says which quantity is holding it back
+## - days are local days (see local_time.gd): slower in a gravity well
 ## - growth += fitness / growth_days; quality = average fitness so far
 ## - health drops while fitness is very low and recovers otherwise; at 0 it withers
 ## - it takes what its species "consumes" (per day) from those quantities
@@ -16,7 +17,7 @@ extends SimObject
 ## removed (the default). The species' "behavior" script can define
 ## `static func on_harvest(ctx, crop, result: Dictionary)` to change the yield.
 
-const Clock := preload("clock.gd")
+const LocalTime := preload("../local_time.gd")
 
 ## Progress at which each stage starts.
 const STAGES: Array[Array] = [["seed", 0.0], ["sprout", 0.1], ["growing", 0.4], ["mature", 1.0]]
@@ -47,8 +48,7 @@ func on_sim_tick(ctx: SimContext) -> void:
 	if withered or stage == "mature":
 		return
 	var species := ctx.content.get_def(species_id)
-	var clock: Clock = ctx.singleton("core:clock")
-	var dt := clock.days_per_tick()
+	var dt := LocalTime.days_per_tick(ctx, position)
 
 	fitness = 1.0
 	limiting = ""

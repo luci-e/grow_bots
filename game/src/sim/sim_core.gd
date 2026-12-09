@@ -33,9 +33,6 @@ var _busy := false
 
 func _init(world: WorldState, content: ContentRegistry) -> void:
 	ctx = SimContext.new(world, content)
-	for type_id in content.ids_of_type("object_type"):
-		if content.get_def(type_id).get("singleton", false):
-			ctx.create(type_id)
 	for action_id in content.ids_of_type("action"):
 		_load_action(action_id)
 	_check_traits()

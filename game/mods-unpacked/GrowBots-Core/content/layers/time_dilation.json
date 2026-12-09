@@ -1,0 +1,9 @@
+{
+	"id": "core:time_dilation_layer",
+	"type": "object_type",
+	"script": "scripts/layers/constant_layer.gd",
+	"quantity": "core:time_rate",
+	"mode": "blend",
+	"blend_m": 1,
+	"value": 0.5
+}

@@ -3,6 +3,7 @@
 	"type": "content_type",
 	"schema": {
 		"name": {"kind": "string"},
+		"day_length_minutes": {"kind": "number", "min_exclusive": 0},
 		"air_temperature_c": {"kind": "range"},
 		"peak_light_klux": {"kind": "number", "min": 0},
 		"default_soil": {"kind": "ref", "ref": "core:soil_material"}

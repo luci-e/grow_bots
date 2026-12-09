@@ -1,0 +1,5 @@
+{
+	"id": "core:planet_surface",
+	"type": "object_type",
+	"script": "scripts/objects/planet_surface.gd"
+}

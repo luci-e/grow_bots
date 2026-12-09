@@ -2,6 +2,7 @@ extends GutTest
 ## The core mod's farming rules: plant, water, grow, wither, harvest.
 
 const CropPlant := preload("res://mods-unpacked/GrowBots-Core/scripts/objects/crop_plant.gd")
+const PlanetSurface := preload("res://mods-unpacked/GrowBots-Core/scripts/objects/planet_surface.gd")
 ## The farm zone every test starts with: 8 x 8 m of soil at the origin.
 const FARM := AABB(Vector3(0, -1, 0), Vector3(7, 2, 7))
 
@@ -18,9 +19,10 @@ func after_each() -> void:
 
 func _core(content: ContentRegistry = Game.content) -> SimCore:
 	var world := WorldState.new(1)
-	world.planet_id = "core:test_planet"
 	var core := SimCore.new(world, content)
 	assert_eq(core.errors, PackedStringArray())
+	var planet: PlanetSurface = core.ctx.create("core:planet_surface")
+	assert_eq(planet.land(core.ctx, "core:test_planet"), "")
 	var zone: SimObject = core.ctx.create("core:farm_zone")
 	assert_eq(zone.place(core.ctx, FARM), "")
 	events.clear()
@@ -30,7 +32,11 @@ func _core(content: ContentRegistry = Game.content) -> SimCore:
 
 
 func _day(core: SimCore) -> int:
-	return core.ctx.singleton("core:clock").ticks_per_day
+	return _planet(core).ticks_per_day()
+
+
+func _planet(core: SimCore) -> PlanetSurface:
+	return core.ctx.world.objects_of_type("core:planet_surface")[0]
 
 
 func _plant(core: SimCore, pos: Vector3, species := "core:crop_a") -> CropPlant:
@@ -46,10 +52,30 @@ func _of_type(type_name: String) -> Array:
 	return events.filter(func(e: Dictionary) -> bool: return e.type == type_name)
 
 
-func test_clock_announces_each_day() -> void:
+func test_planet_sets_the_time_of_day() -> void:
 	var core := _core()
-	core.run_ticks(_day(core) * 2)
-	assert_eq(_of_type("day_started").map(func(e: Dictionary) -> int: return e.day), [1, 2])
+	var planet := _planet(core)
+	assert_eq(_day(core), 20 * 60 * SimCore.TICKS_PER_SECOND)
+	assert_eq(planet.hour(_day(core) / 2), 12.0)
+	assert_eq(planet.day(_day(core) * 2 + 1), 2)
+	assert_eq(core.ctx.fields.sample(core.ctx, "core:day_length", Vector3(1e5, 0, -3)), 20.0)
+	var not_a_planet: PlanetSurface = core.ctx.create("core:planet_surface")
+	assert_eq(not_a_planet.land(core.ctx, "core:loam"), "core:loam is not a planet")
+
+
+func test_crops_grow_slower_in_a_gravity_well_but_see_the_same_sun() -> void:
+	var core := _core()
+	var well: SimObject = core.ctx.create("core:gravity_well")
+	assert_eq(well.place(core.ctx, Vector3(5, 0, 5)), "")
+	var normal := _plant(core, Vector3(1, 0, 1))
+	var slow := _plant(core, Vector3(5, 0, 5))
+	var sample := func(q: String, pos: Vector3) -> float: return core.ctx.fields.sample(core.ctx, q, pos)
+	assert_eq(sample.call("core:time_rate", Vector3(5, 0, 5)), 0.5)
+	assert_eq(sample.call("core:time_rate", Vector3(1, 0, 1)), 1.0)
+	core.run_ticks(_day(core) / 2)
+	assert_eq(sample.call("core:light", Vector3(5, 0, 5)), sample.call("core:light", Vector3(1, 0, 1)))
+	assert_gt(normal.progress, 0.0)
+	assert_almost_eq(slow.progress, normal.progress * 0.5, normal.progress * 0.05)
 
 
 func test_condition_fitness() -> void:

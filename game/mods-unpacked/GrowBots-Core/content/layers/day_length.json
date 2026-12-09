@@ -1,0 +1,6 @@
+{
+	"id": "core:day_length_formula",
+	"type": "object_type",
+	"script": "scripts/layers/day_length.gd",
+	"quantity": "core:day_length"
+}

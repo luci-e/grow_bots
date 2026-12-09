@@ -62,11 +62,6 @@ func remove(id: int) -> void:
 			fields.remove_layer(obj)
 
 
-## The single object of a singleton type, e.g. singleton("core:clock").
-func singleton(type_id: String) -> SimObject:
-	return world.singleton(type_id)
-
-
 ## True if the object is of this type, or of a type whose script extends its script.
 func is_a(obj: SimObject, type_id: String) -> bool:
 	if obj.type_id == type_id:

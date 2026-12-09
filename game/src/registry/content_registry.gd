@@ -28,11 +28,10 @@ const BUILTIN_SCHEMAS: Dictionary = {
 	"content_type": {
 		"schema": {"kind": "dict"},
 	},
-	## A kind of simulation object. "singleton": one is created with every world.
+	## A kind of simulation object. Worlds start empty: whoever sets one up creates them.
 	## "traits": what it affords (inherited by object types whose script extends its script).
 	"object_type": {
 		"script": {"kind": "string"},
-		"singleton": {"kind": "bool", "optional": true},
 		"traits": {"kind": "ref_list", "ref": "trait", "optional": true},
 	},
 	## A contract an object type can declare, e.g. "core:harvestable".

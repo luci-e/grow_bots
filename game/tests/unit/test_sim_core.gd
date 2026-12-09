@@ -21,6 +21,7 @@ func _core(extra: Array[Dictionary] = []) -> SimCore:
 	content.finish()
 	assert_eq(content.errors, PackedStringArray())
 	var core := SimCore.new(WorldState.new(42), content)
+	core.ctx.create("base:counter")
 	events.clear()
 	_cores.append(core)
 	core.events_flushed.connect(func(batch: Array[Dictionary]) -> void: events.append_array(batch))
@@ -28,7 +29,7 @@ func _core(extra: Array[Dictionary] = []) -> SimCore:
 
 
 func _counter(core: SimCore) -> SimObject:
-	return core.ctx.singleton("base:counter")
+	return core.ctx.world.objects_of_type("base:counter")[0]
 
 
 func test_world_gives_unique_ids_that_are_never_reused() -> void:
@@ -42,10 +43,10 @@ func test_world_gives_unique_ids_that_are_never_reused() -> void:
 	assert_eq(core.ctx.create("base:counter").id, b + 1)
 
 
-func test_singletons_are_created_with_the_world() -> void:
-	var core := _core()
-	assert_not_null(_counter(core))
-	assert_eq(_counter(core).type_id, "base:counter")
+func test_worlds_start_with_nothing_but_what_was_created() -> void:
+	var core := _core([{"id": "base:extra", "type": "object_type", "script": "scripts/counter.gd"}])
+	assert_eq(core.ctx.world.object_count(), 1)
+	assert_eq(core.ctx.world.objects_of_type("base:extra"), [])
 
 
 func test_objects_with_on_sim_tick_tick_every_step() -> void:
@@ -110,7 +111,7 @@ func test_runaway_listener_is_stopped() -> void:
 
 func test_broken_scripts_are_reported() -> void:
 	var core := _core([
-		{"id": "base:ghost", "type": "object_type", "script": "res://nope.gd", "singleton": true},
+		{"id": "base:ghost", "type": "object_type", "script": "res://nope.gd"},
 		{"id": "base:wrong", "type": "action", "script": "res://src/sim/command.gd", "target": "none"},
 	])
 	var all := "\n".join(core.errors)

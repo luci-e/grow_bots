@@ -12,11 +12,12 @@ func _ready() -> void:
 		print("  %-18s %s" % [type_name, ", ".join(content.ids_of_type(type_name))])
 
 	var world := WorldState.new(1)
-	world.planet_id = "core:test_planet"
 	var core := SimCore.new(world, content)
 	if not core.errors.is_empty():
 		_quit(1)
 		return
+	var planet: Variant = core.ctx.create("core:planet_surface")
+	planet.land(core.ctx, "core:test_planet")
 	core.ctx.create("core:farm_zone").place(core.ctx, AABB(Vector3(0, -1, 0), Vector3(7, 2, 7)))
 	core.events_flushed.connect(func(events: Array[Dictionary]) -> void:
 		for event in events:
@@ -25,7 +26,7 @@ func _ready() -> void:
 	var crop_id: int = world.objects_of_type("core:crop_plant")[0].id
 	for day in 3:
 		core.submit(Command.make("core:water", Vector3(2, 0, 2), {"amount": 10.0}))
-		core.run_ticks(world.singleton("core:clock").ticks_per_day)
+		core.run_ticks(planet.ticks_per_day())
 	core.submit(Command.make("core:harvest", crop_id))
 
 	var error_count := content.errors.size() + core.errors.size()

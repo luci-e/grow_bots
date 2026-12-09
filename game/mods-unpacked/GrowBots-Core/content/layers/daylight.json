@@ -2,7 +2,6 @@
 	"id": "core:daylight_formula",
 	"type": "object_type",
 	"script": "scripts/layers/light.gd",
-	"singleton": true,
 	"quantity": "core:daylight",
 	"daily_peak": true
 }

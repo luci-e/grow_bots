@@ -1,0 +1,8 @@
+{
+	"id": "core:day_length",
+	"type": "quantity",
+	"name": "Length of a planet day",
+	"unit": "min",
+	"default": 20,
+	"min": 0
+}

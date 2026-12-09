@@ -1,13 +1,13 @@
 class_name SimObject
 extends RefCounted
-## Base for every object in the world: crops, crates, fields, the clock, ...
+## Base for every object in the world: crops, crates, field layers, a planet, ...
 ## Object types are declared by mods ("object_type" definitions) with a script
 ## that extends this class.
 ##
 ## Rules (ARCHITECTURE.md §5):
 ## - To act every tick, define `func on_sim_tick(ctx: SimContext) -> void`.
 ##   During a tick, read the world as it was at the start of the tick, change only
-##   your own state, and change shared state through requests (see GridField).
+##   your own state, and change shared state through requests (see FieldLayer and FieldIndex).
 ## - Refer to other objects by `id`, never by holding them.
 
 ## Unique within the world. 0 means "not added to a world yet".

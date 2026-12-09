@@ -2,6 +2,5 @@
 	"id": "core:light_formula",
 	"type": "object_type",
 	"script": "scripts/layers/light.gd",
-	"singleton": true,
 	"quantity": "core:light"
 }

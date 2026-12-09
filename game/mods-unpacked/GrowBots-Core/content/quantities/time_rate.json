@@ -1,0 +1,8 @@
+{
+	"id": "core:time_rate",
+	"type": "quantity",
+	"name": "Time rate (how fast time passes here; 1 is normal)",
+	"unit": "×",
+	"default": 1,
+	"min": 0
+}

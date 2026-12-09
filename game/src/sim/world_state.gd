@@ -4,15 +4,12 @@ extends RefCounted
 
 ## Simulation ticks since the run started.
 var tick: int = 0
-## The planet definition this run takes place on.
-var planet_id: String = ""
 ## The only source of randomness for game rules, so runs are repeatable.
 var rng := RandomNumberGenerator.new()
 
 var _next_id: int = 1
 var _objects: Dictionary[int, SimObject] = {}
 var _by_type: Dictionary[String, Array] = {}
-var _singletons: Dictionary[String, SimObject] = {}
 var _tickers: Array[SimObject] = []
 var _children: Dictionary[int, Array] = {}
 
@@ -31,8 +28,6 @@ func add(obj: SimObject) -> int:
 	if not _by_type.has(obj.type_id):
 		_by_type[obj.type_id] = []
 	_by_type[obj.type_id].append(obj)
-	if obj.definition.get("singleton", false):
-		_singletons[obj.type_id] = obj
 	if obj.has_method("on_sim_tick"):
 		_tickers.append(obj)
 	if obj.owner_id != 0:
@@ -58,8 +53,6 @@ func remove(id: int) -> Array[SimObject]:
 	_objects.erase(id)
 	_by_type[obj.type_id].erase(obj)
 	_tickers.erase(obj)
-	if _singletons.get(obj.type_id) == obj:
-		_singletons.erase(obj.type_id)
 	return removed
 
 
@@ -75,11 +68,6 @@ func get_object(id: int) -> SimObject:
 ## All objects of a type, oldest first.
 func objects_of_type(type_id: String) -> Array:
 	return _by_type.get(type_id, []).duplicate()
-
-
-## The single object of a singleton type (e.g. "core:clock"), or null.
-func singleton(type_id: String) -> SimObject:
-	return _singletons.get(type_id)
 
 
 ## Objects that have on_sim_tick(), oldest first.

@@ -9,6 +9,11 @@ Roughly in order within each section.
 - [ ] **Crop spacing ignores subtypes.** `plant.gd` uses `objects_of_type("core:crop_plant")`; a modded vine doesn't block planting. Check by trait or `is_a` instead.
 - [ ] **Object-type settings are unvalidated.** Let object types (or their scripts) declare a schema for their extra fields (`mode`, `blend_m`, `radius_m`, `value`, ...), and reject unknown `mode` strings.
 
+## Engine gaps (from the meta review; do with the bugs)
+- [ ] **What's near:** generic place for objects (optional `position`, or `bounds()` for things with an extent) and `ctx.objects_near(pos, radius, trait_or_type)`, matching subtypes. Linear scan is fine for run sizes; a grid/BVH later behind the same call. Replaces `crop_near` (fixes the spacing bug). Needed for pollination, companion planting, robots finding work.
+- [ ] **Quantity kinds:** `number` (now), `vector` (wind, water flow; replace/blend/add all work, blend = lerp), `category` (soil type, biome; replace only, no blend or add). `sample()` returns the quantity's kind.
+- [ ] **Flow / transport between owners** (planter → ground, tank → channel → field): pattern = take this tick, add what was `granted()` next tick. Conserves water, 1-tick lag. Depends on the `granted()` fix. Movers give away at most ~¼ of the difference per tick (stability). Flow inside one grid is just the grid's own tick. A one-step "transfer" request only if the lag ever matters.
+
 ## Decisions needed
 - [ ] **Physical space vs field exclusivity.** Who says "two things can't stand in the same spot"? Proposal: a space/occupancy check (later physics or the voxel grid) for placement; `exclusive` stays only for "this quantity can't be shared".
 - [ ] **Requests into layers that store nothing.** Drop the formula/constant shares and recompute among storing layers, or keep "what you read is what you change"?

@@ -499,6 +499,7 @@ In rough order, each building on the previous one:
 - Per-chunk layer index and packed grid storage, once maps get large (§5.4).
 - Placing things (planters, greenhouses) is a method on the object for now; it should become actions with the placement checks in `validate()`.
 - Hook script for crop species: currently a `static func` in a `behavior` script; may become an object-type subclass instead.
+- **Extensibility gaps** (meta review, see `TODO.md`): objects have no generic position, so "what's near" can't be asked; quantities are numbers only (no vectors such as wind, no categories such as soil type); moving stuff between owners (flow) needs the take-now, add-granted-next-tick pattern to conserve amounts.
 - **Physical space vs field exclusivity:** two greenhouses can't overlap only because their temperature layers are exclusive. "Two things can't occupy the same spot" belongs to space (physics or the voxel grid), not to fields; until then, anything without an exclusive layer (planters) can overlap.
 - **Requests into layers that store nothing are lost:** a take or add is split by share, and the part going to a formula or constant layer vanishes. Should only storing layers receive requests, with shares recomputed among them?
 - **Saving vs handover:** re-attaching a stored layer on load would reset it to the values below. Loading needs a restore path that skips the handover (§12.8).

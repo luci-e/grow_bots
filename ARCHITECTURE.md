@@ -18,7 +18,9 @@ This document describes how the game is built. For what the game *is*, see `grow
 | Terrain | Our own data model is the truth; Voxel Tools only builds meshes and collision from it (to confirm, §12.9) |
 | Navigation | Godot's NavigationServer, baked at runtime per chunk, one navigation map per locomotion type |
 | Physics | Jolt (already set in the project) |
-| Soil data | Our own sparse structure, near the surface, only in farmable areas, interpolated |
+| Soil data | Our own sparse structure, near the surface, only in farmable areas, interpolated. Each soil property is a **field** declared by `core` (§5.4, §7) |
+| Simulation | Engine knows no game nouns; mods declare content types, object types, traits and actions. 4 Hz tick; objects change only their own state, shared state through requests resolved by its owner (§5) |
+| Tests | GUT 9.7.1, headless |
 
 ---
 
@@ -57,7 +59,7 @@ This document describes how the game is built. For what the game *is*, see `grow
 ## 4. Mods and the content registry
 
 ### 4.1 Everything is a mod
-- The **engine** is the framework: simulation, terrain, soil, navigation, networking, saving, UI shell. It knows *how* crops grow, not *which* crops exist.
+- The **engine** is the framework: the simulation's building blocks (§5.1), terrain, navigation, networking, saving, UI shell. It doesn't know what a crop or soil is: even *how* crops grow is `core`'s rules.
 - **All content is in mods.** Our own content is the base mod, **`core`**. It's loaded first, but otherwise it's an ordinary mod with no special powers.
 - Other mods load after `core` in a defined order. They can **add** definitions, **override** existing ones by ID, and even replace `core` entirely (a total conversion).
 - Same idea as Factorio (whose own content is the "base" mod) and RimWorld ("Core").
@@ -74,15 +76,16 @@ mods-unpacked/GrowBots-Core/
   assets/                  models, textures, sounds, manual illustrations
   manual/                  manual page text
 ```
-- **Data** (JSON): definitions with fields the engine understands (`src/registry/content_schemas.gd`). Extra fields are kept, for the mod's own scripts.
-- **Scripts** (GDScript, optional): behavior that data can't express. A definition points to its script with a path relative to the mod folder (`"script": "scripts/sprinkler.gd"`) or a `res://` path.
+- **Data** (JSON): definitions, each with a `type`. The engine knows five types (`content_type`, `quantity`, `object_type`, `trait`, `action`); every other type, e.g. `core:crop`, is a `content_type` a mod declares with its **schema**. Extra fields are kept, for the mod's own scripts.
+- **Scripts** (GDScript): object types, actions and behaviors. A definition points to its script with a path relative to the mod folder (`"script": "scripts/objects/crop_plant.gd"`) or a `res://` path. A mod brings all its own code: `core`'s scripts live in its own folder, not in the engine.
 - A mod can be **data only**, **scripts only**, or both.
 - **Content namespace:** the prefix of the mod's IDs, set in `manifest.json` under `extra.grow_bots.content_namespace` (`"core"` for the base mod). Defaults to the mod's name in lowercase.
 - **Load order** comes from Godot Mod Loader (dependencies). Every mod should list `GrowBots-Core` as a dependency so it loads after `core`.
  
 ### 4.3 IDs and validation
 - Every definition has a **namespaced ID**: `core:ember_vine`, `core:frame_m_hauler`, `mymod:glow_melon`.
-- Every JSON file is **validated** on load (required fields, types, references to other IDs exist). Errors name the mod, file and field. A broken mod is reported, not a crash.
+- Every JSON file is **validated** on load against its type's schema (required fields, types, references to other IDs exist). Errors name the mod, file and field. A broken mod is reported, not a crash.
+- **Schema field kinds:** `string`, `number`, `bool`, `dict`, `array`, `color`, `range` (`[min, max]`), `range_set` (a dict of ranges), `ref` / `ref_list` (IDs of definitions of a given type), `map` (keys are IDs of a given type, values follow another spec: e.g. crop ranges keyed by quantity); options `optional`, `min`, `min_exclusive`. The same kinds check action parameters.
 - A mod can only create IDs in its own namespace. Reusing an existing ID from any namespace **overrides** it (the whole definition is replaced).
 - Manual pages reference their definition by ID, so a modded plant brings its own manual entry.
  
@@ -112,7 +115,7 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
 ```json
 {
   "id": "core:crop_a",
-  "type": "crop",
+  "type": "core:crop",
   "name": "Crop A",
   "metabolism": "oxygen_photosynthesis",
   "ranges": {
@@ -120,12 +123,12 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
     "temperature_c": [10, 25],
     "light_klux": [30, 100]
   },
-  "elements": { "N": "likes", "Na": "avoids" },
   "growth_days": 2,
-  "processing": ["core:washer"],
-  "behavior": null
+  "water_use_pct_per_day": 5,
+  "behavior": "scripts/crops/crop_a.gd"
 }
 ```
+Planned later: `"elements": {"N": "likes", "Na": "avoids"}`, `"processing": ["core:washer"]`.
  
 ---
 
@@ -137,7 +140,8 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 | Building block | What it is | Declared in a mod as |
 |---|---|---|
 | **Content type** | A kind of definition and its schema: crop species, planets, soil materials | `"type": "content_type"` + `schema` |
-| **Object type** | Things in the world with an ID: a crop, a crate, the clock. Fields (§5.4) are objects too | `"type": "object_type"` + `script` (extends `SimObject`), optional `"singleton": true` |
+| **Quantity** | Something measurable over space: soil moisture, air temperature | `"type": "quantity"` + name, unit, default |
+| **Object type** | Things in the world with an ID: a crop, a crate, the clock, and field layers (§5.4) | `"type": "object_type"` + `script` (extends `SimObject`), optional `"singleton": true` |
 | **Trait** | What an object *affords*: a contract listing the hooks it must (and may) provide | `"type": "trait"` + `required` / `optional` hook names; object types list their `traits` |
 | **Action** | A verb: plant, water, harvest. Exists on its own, with a default procedure | `"type": "action"` + `script` (extends `Action`) + `target` + `params` |
 | **Hook** | A method an object (or definition script) provides, called by a verb's procedure to fill in or change a step | `harvest_problem`, `harvest_yield`, `after_harvest`; a species' `on_harvest` |
@@ -146,9 +150,9 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 - **Verbs, affordances, details.** A verb (action) exists on its own: name, icon, network message, rules, and the *default* way it happens. An object is subject to it by having a trait. The object fills in only the steps where it differs, through hooks, and most objects answer with data. So `core:harvest` is written once; an ordinary crop has no harvest code of its own; a mushroom log that isn't a crop at all can still be harvested (and stays in the world afterwards). A mod can also add a new verb to things it didn't make, by targeting an existing trait.
 - **Traits are checked at startup:** an object type missing a required hook is reported, naming its mod.
 - **Inheritance:** an object type whose script extends another's inherits its traits and matches `object:<that type>` targets.
-- **Singletons** (one per world: the clock, the environment, each field) are created with the world.
+- **Singletons** (one per world) are created with the world. They're kept for what's genuinely unique and not spatial (the clock; world-wide formula layers). Code should ask for *what* it needs (a quantity at a position) rather than for a specific object by name.
 - Objects refer to each other **by ID, never by holding them**. Saving, networking and mod scripts all need IDs anyway.
-- **Mods interact through shared names, not shared code.** A mod's sprinkler adds to `core:moisture` the same way `core:water` does; a mod's crop reads it the same way core's crops do. Field and object names are therefore part of the **mod API**: renaming or rescaling one is a breaking change.
+- **Mods interact through shared names, not shared code.** A mod's sprinkler adds to `core:soil_moisture` the same way `core:water` does; a mod's crop reads it the same way core's crops do. Quantity, trait and object names are therefore part of the **mod API**: renaming or rescaling one is a breaking change.
 
 ### 5.2 The tick
 A **`Simulation` node** (on the server only) drives a **`SimCore`** at a fixed **4 Hz**. Every tick advances time by the same amount, so tests run thousands of ticks instantly.
@@ -182,14 +186,40 @@ tick N:  1. every object with on_sim_tick() ticks:
 - Objects learn what they actually received on the next tick (250 ms later). Crops grow from the *condition* at their spot (moisture %), not from what they drank, so they don't need it sooner. If something ever does, an optional `on_resolved` step can be added after resolution.
 
 ### 5.4 Fields
-A **field** is a value spread over space on a grid (moisture, soil temperature, salinity). It's an object, extending the engine's `GridField`, and one field object updates its **whole grid** in its own tick (e.g. `core:moisture` runs evaporation over every point).
-- Points every `spacing_m` (1 m); only allocated (farmable) areas exist. Reads at any position are interpolated.
-- Field values change **only at resolution**, so the "read the start-of-tick state" rule is automatic for fields.
-- Effects between objects go **through fields or requests**, not by reading each other mid-tick: a crop shading its neighbours adds to a light field instead of neighbours checking its size.
-- *Later:* storage as per-chunk packed arrays for large maps (hidden inside `GridField`).
+A **field** is a quantity spread over space: soil moisture, air temperature, light, a mod's salinity. The engine only defines **the question** ("what is quantity Q at position (x, y, z), at tick t?") and the plumbing that answers it. Every implementation lives in mods.
+
+**Quantities** are definitions (`"type": "quantity"`) with a name, unit, default (the value where nothing provides it) and optional min/max. `core` declares `core:soil_moisture` (%), `core:air_temperature` (°C), `core:light` and `core:daylight` (klux).
+
+**Field layers** provide a quantity inside a region. A layer is an object (extending the engine's `FieldLayer` interface), and **objects that affect a field own layers rather than being one**: a planter owns a soil-moisture layer, a greenhouse a climate layer, a heater a heat layer. Removing the owner removes its layers. Layer implementations in `core`:
+- **stored grid** (`grid_layer.gd`; soil moisture adds evaporation): values every 1 m, interpolated; resolves add/take requests (§5.3)
+- **world-wide formulas** (air temperature from the planet's daily curve, light): computed, can answer for any tick, ignore requests
+- **constant** (a greenhouse's 22 °C, a heater's +5 °C), optionally narrowed to a sphere
+
+**How layers combine at a position**, like layers in an image editor:
+
+| Mode | Meaning | Examples |
+|---|---|---|
+| **Replace** | Inside my region the value is mine; what's below doesn't matter there | planter soil, farm zone soil |
+| **Blend** | Like replace, but my edges fade into what's below over `blend_m` | greenhouse climate near the walls, a biome border |
+| **Add** | I adjust whatever the stack below gives (negative allowed) | heater, lamp, shade cloth, rain |
+
+1. Replace and blend layers covering the position **stack by size, smallest on top** (more local = more deliberate). The bottom one counts fully; each one above mixes in with its weight (replace: 1, hiding everything below; blend: fading at its edges).
+2. Add layers are added on top, so their order never matters.
+3. Nothing covering it: the quantity's default.
+
+So a planter straddling the farm zone's edge simply keeps its own soil inside its shape; it doesn't care where the zone ends.
+
+- **`exclusive`:** "this space is mine". No other replace/blend layer of the same quantity may overlap it, **except the ones it sits on** (those that fully enclose it). Two greenhouses can't intersect, nor can a smaller climate layer go inside one, but a greenhouse can stand on open ground, and a zone can be drawn around it. Placement checks `fields.conflicts()` first and refuses with a clear reason; touching edges don't overlap.
+- **Same-size overlaps** (neither exclusive) are resolved deterministically (the newer on top) with a warning naming both layers: we can't foresee every mod, so conflicts are made visible rather than impossible.
+- **Requests follow contribution:** an add or take at a position is split between the replace/blend layers by their share of the value there (100 % to a planter inside its shape; 70/30 at a blended edge). Add layers receive no requests: you can't drink from a heater. What you read is what you change.
+- **Handover:** a new stored layer starts from the value of the layers it covers (a planter starts with the ground's moisture), or from its `"initial"` value where nothing was there.
+- **Time:** formula layers answer for any tick (forecasts); stored layers only know the present. No history is kept; logging values over time could be a feature later.
+- **Mods add quantities freely:** crops sample whatever their species lists in `ranges`, so a mod's `mymod:salinity` plus a layer providing it is enough for any crop that mentions it to care.
+- *Later:* a per-chunk index of layers for large maps, and packed per-chunk storage for big grids; both hidden inside the plumbing and `core`'s grid layer.
 
 ### 5.5 Actions and commands
 - A **command** is plain data: `{action, target, params, player}`, e.g. `Command.make("core:water", Vector3(3, 0, 4), {"amount": 10})`. It can travel over the network as is.
+- **Action vs command** = a function vs one call to it. The action is the verb's code, one per kind, living on the server in its mod. A command is one request to perform it. Keeping them apart means the network only carries data, the server only runs its own code (a tampered client can send bad requests but can't change what "harvest" does), clients don't need mod scripts to ask for things, and commands can be logged and replayed.
 - An action's **target** is `"point"` (a position), `"object[<trait>]"` (any object with that trait), `"object:<type>"` (that type or its subtypes) or `"none"`. Its **params** are checked against the schema kinds of §4.3. Conditions ("is it ripe?") are not part of the target: the object's hooks answer them, with a reason.
 - The engine checks target and params, then the action's `validate()` (which usually asks the object's hooks); if anything fails, a `command_rejected` event says why. Otherwise `apply()` runs, requests are resolved and events flushed.
 - **Commands apply as soon as they arrive** (between ticks), so players don't wait for the next tick. Two commands on the same thing: first come, first served.
@@ -255,14 +285,17 @@ If Voxel Tools ever has to go, only the code behind this interface changes. Fall
 
 ## 7. Soil
 
-- **Sparse:** soil data exists only **near the surface** (a thin layer), and only in **farmable areas**. Stored per chunk, created on demand.
-- **Data points on a grid** (e.g. 1 m spacing). Any position is **interpolated** from the nearest points, so players can plant anywhere, not on tiles.
-- **Per point:**
-  - a **soil material ID** (from the parent rock: e.g. basalt loam, perchlorate dust, sulfur crust). The material defines base element amounts.
-  - **dynamic values:** moisture, temperature offset, and **element deltas** (changes from the material's base: fertilizer added, contamination removed). Deltas are stored only where something changed.
-- **Light** is not stored: it's computed from the sun's position, shade, and time of day/season.
-- **Effects spread:** watering, fertilizing or a plant drawing nutrients affects nearby points with a falloff. Crowded plants naturally compete.
-- **Reading conditions for a crop:** interpolated moisture, temperature, light, element amounts at its position, plus the planet atmosphere.
+- **Soil is not an engine concept:** each soil property is a **quantity** (§5.4) declared by `core`, provided by layers that farm zones and planters own. A mod adds a property (salinity, say) by declaring another quantity and something that provides it.
+- **Sparse:** soil data exists only **near the surface** (a thin layer), and only in **farmable areas**. Created on demand.
+- **Data points on a grid** (1 m spacing). Any position is **interpolated** from the nearest points, so players can plant anywhere, not on tiles.
+- **Fields planned in `core`:**
+  - `core:soil_moisture` (%) ✅ *built*
+  - **soil material** (from the parent rock: e.g. basalt loam, perchlorate dust, sulfur crust); the material defines base element amounts
+  - **temperature offset** from the air temperature
+  - **element deltas** (changes from the material's base: fertilizer added, contamination removed), stored only where something changed
+- **Light** is computed from the sun, time of day and season, not stored. Shade would be an add layer with a negative value.
+- **Effects spread:** watering, fertilizing or a plant drawing nutrients affects nearby points with a falloff, through add and take requests. Crowded plants compete fairly, because takes are shared (§5.3).
+- **Reading conditions for a crop:** the field values at its position, the environment (temperature, light), plus the planet atmosphere.
 
 ---
 
@@ -285,9 +318,9 @@ Godot's high-level multiplayer (ENet). The **server** is authoritative (§9.2 co
 
 | Data | How it's synced |
 |---|---|
-| **World edits** (terrain, soil changes) | **Sequenced operations.** The host numbers every edit; clients apply them in order to their own copy. Periodically, everyone computes a **checksum per chunk**; on a mismatch, the host resends that chunk's data. Small drifts get repaired, never "out of sync" game over. |
+| **World edits** (terrain shape) | **Sequenced operations.** The host numbers every edit; clients apply them in order to their own copy. Periodically, everyone computes a **checksum per chunk**; on a mismatch, the host resends that chunk's data. Small drifts get repaired, never "out of sync" game over. |
 | **Moving things** (robots, creatures) | **Host state sync.** The host sends positions and state (Godot `MultiplayerSynchronizer`); clients interpolate. Jolt isn't deterministic across machines, so clients don't simulate these themselves. |
-| **Slow simulation** (crops, machines, orders, clock) | **Host simulates, clients receive changes:** the events (§5.6), plus per-chunk state changes for continuous values (moisture, growth) a few times a second. Clients don't simulate. |
+| **Slow simulation** (crops, machines, orders, clock) | **Host simulates, clients receive changes:** the events (§5.6), plus per-chunk state changes for continuous values (field values such as moisture, crop growth) a few times a second. Clients don't simulate. |
 
 - **Commands** from clients go to the host by RPC, are validated, then applied.
 - **Joining mid-run:** the host sends a snapshot of the world state, then the client follows the normal update stream.
@@ -343,9 +376,8 @@ grow_bots/
       game.gd             autoload "Game": builds the content registry at startup
       main.tscn/.gd       placeholder main scene
       registry/           content registry and validation, Mod Loader bridge
-      sim/                simulation framework (§5): SimCore, WorldState, SimObject, GridField, Action, Command
+      sim/                simulation framework (§5): SimCore, WorldState, SimObject, FieldLayer, FieldIndex, Action, Command
       terrain/            terrain model, edit operations, Voxel Tools adapter (§6)
-      soil/               soil field (§7)
       nav/                navigation baking (§8)
       net/                networking (§9)
       save/               saving and migrations (§10)
@@ -353,11 +385,11 @@ grow_bots/
       ui/                 menus, HUD, the manual
     tests/
       unit/               GUT tests
-      fixtures/mods/      small test mods (good, overriding, broken)
+      fixtures/mods/      small test mods: base, addon (overrides), broken, hooks (golden crop, mushroom log, vine)
 ```
 
 - **Autoload order:** `ModLoaderStore`, `ModLoader` (must be first, Godot Mod Loader checks), then `Game`.
-- **All rules live in mods.** The clock, the environment, moisture, crops, crates and the plant/water/harvest actions are scripts in `GrowBots-Core/scripts/`, declared by its JSON. A mod can override any of them by ID.
+- **All rules live in mods.** The clock, the quantities and their layers (moisture grid, temperature and light formulas, climate, heat), farm zones, planters, greenhouses, heaters, crops, crates, the `harvestable` trait and the plant/water/harvest actions are scripts in `GrowBots-Core/scripts/`, declared by its JSON. A mod can override any of them by ID.
 - **Tests:** GUT (Godot Unit Test) for simulation code. Rules like "does this crop grow at 25 °C with low nitrogen" are tested without opening a 3D scene.
 - **Naming:** Godot's GDScript style guide (snake_case files and functions, PascalCase classes).
 
@@ -365,7 +397,7 @@ grow_bots/
 ```
 ./godot.linuxbsd.editor.x86_64 --headless --path game --import                      # first time, or after adding classes
 ./godot.linuxbsd.editor.x86_64 --headless --path game -s addons/gut/gut_cmdln.gd    # all tests
-./godot.linuxbsd.editor.x86_64 --headless --path game                               # main scene: list content, run one day
+./godot.linuxbsd.editor.x86_64 --headless --path game                               # main scene: list content, grow and harvest one crop
 ```
 
 ---
@@ -374,15 +406,15 @@ grow_bots/
 
 The first code is the **simulation alone**: headless, no physics, no robots, no 3D. Commands act directly on world objects. Robots come later as one more source of the same commands. The terrain sits behind its interface (§6.3), so a flat stand-in is enough for now; Voxel Tools comes later (§12.9).
 
-**Status:** ✅ mods, registry, simulation framework (§5), clock, environment, moisture, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
+**Status:** ✅ mods, registry, simulation framework (§5) with fields and layers, clock, temperature and light, soil moisture, farm zones, planters, greenhouses, heaters, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
 
 **Goal:** load `core` through Godot Mod Loader, set up a plot from a scenario, plant, water, let crops grow over in-game days, harvest into crates, deliver to an order, get it rated, save and load. All of it driven by tests and a command-line runner.
 
 ### 12.1 Mods and registry
 - **Godot Mod Loader** loads `core` and any other mods (scripts, load order). ✅ *Done.*
 - Our **registry** reads each loaded mod's `content/` JSON, validates it (required fields, types, referenced IDs exist) and reports errors by mod, file and field.
-- The engine knows only `content_type`, `object_type` and `action`; every other type and its schema is declared by `core`. ✅ *Done.*
-- **Minimal `core` content:** 2 crops with different ranges, 1 soil material, 1 planet (air temperature curve, light curve), 1 crate, 1 client, 1 test scenario.
+- The engine knows only `content_type`, `quantity`, `object_type`, `trait` and `action`; every other type and its schema is declared by `core`. ✅ *Done.*
+- **Minimal `core` content:** 2 crops with different ranges, 1 soil material, 1 planet (air temperature curve, light curve), 1 crate ✅; 1 client, 1 test scenario ⏳.
 - ✅ *Verified:* Godot Mod Loader runs on 4.7, works headless, and loads `core` as an ordinary mod.
 
 ### 12.2 Time
@@ -392,13 +424,13 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 
 ### 12.3 Space and terrain
 - Metres, Y up. **Chunks** of 16 × 16 m columns (soil storage now; navigation and sync later).
-- **`FlatTerrain`** implements the terrain interface: constant height, one farmable rectangle, `apply_edit` does nothing yet. ⏳ *For now the farmable area is simply the rectangle allocated in the moisture field.*
+- **`FlatTerrain`** implements the terrain interface: constant height, one farmable rectangle, `apply_edit` does nothing yet. ⏳ *For now the farmable area is wherever soil moisture is provided: a farm zone or a planter.*
 
 ### 12.4 Environment
 - **Air temperature:** a daily curve from the planet JSON (cold at night, warm in the afternoon).
 - **Light (klux):** zero at night, peak at noon, computed from the time of day.
 - Not yet: seasons, weather, atmosphere effects.
-- ✅ *Done as `core:environment`.* Crops judge light by the **day's peak**, not the current value; otherwise every night would count as a lack of light.
+- ✅ *Done as world-wide formula layers* (`core:air_temperature`, `core:light`, `core:daylight`). Crops judge light by `core:daylight`, the **day's peak**, not the current value; otherwise every night would count as a lack of light.
 
 ### 12.5 Soil
 - Points every **1 m**, interpolated. Per point: **soil material ID, moisture %, temperature offset.** Elements come later.
@@ -406,7 +438,7 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - **Evaporation:** each tick moisture drops, faster when hot.
 - No spreading between points yet.
 - Soil temperature = air temperature + the point's offset.
-- ✅ *Moisture done as the `core:moisture` field:* starts at 30 %, evaporates 15 %/day at 20 °C (5 % more per °C above, as a take), watering adds the amount at the point and half to the 4 neighbours. ⏳ Soil material and temperature offset.
+- ✅ *Moisture done as `core:soil_moisture`, a stored grid layer owned by a farm zone or planter:* starts at 30 %, evaporates 15 %/day at 20 °C (5 % more per °C above, as a take), watering adds the amount at the point and half to the 4 neighbours. ⏳ Soil material and temperature offset.
 
 ### 12.6 Crops
 - **Fitness per condition:** 1 inside the crop's range, falling off smoothly outside it.
@@ -416,7 +448,7 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - **Health** drops while fitness is near 0 and recovers otherwise. At 0 the crop **withers**. Slow and clearly signposted, never a surprise.
 - One crop per soil point (1 m spacing).
 - Mod hook: `on_harvest` (and the crop's `behavior` script, if any).
-- ✅ *Done as `core:crop_plant`, which is `core:harvestable`.* Falloff outside a range: linear to 0 over half the range's width (at least 1 unit), so narrow-range crops are also less tolerant. Suffering below fitness 0.25; a full day of fitness 0 kills. Crops drink 5 %/day (a take). The species' `behavior` script can define `static func on_harvest(ctx, crop, result)`.
+- ✅ *Done as `core:crop_plant`, which is `core:harvestable`.* Falloff outside a range: linear to 0 over half the range's width (at least 1 unit), so narrow-range crops are also less tolerant. Suffering below fitness 0.25; a full day of fitness 0 kills. Crops take what their species `consumes` per day (crop A: 5 %/day of moisture); `ranges` and `consumes` are keyed by quantity. The species' `behavior` script can define `static func on_harvest(ctx, crop, result)`.
 
 ### 12.7 Orders
 - An order: **client, items** (crop, count, minimum quality), **deadline** in game days.
@@ -457,3 +489,7 @@ In rough order, each building on the previous one:
 - Simulation tick rate (4 Hz is a starting value) and day length (20 real minutes).
 - Maximum number of players (likely 4) and drop-in/drop-out handling.
 - Protecting manual content from datamining (see `grow_bots.md`, open questions).
+- Exclusive requests (§5.3): designed, not built until something needs them.
+- Per-chunk layer index and packed grid storage, once maps get large (§5.4).
+- Placing things (planters, greenhouses) is a method on the object for now; it should become actions with the placement checks in `validate()`.
+- Hook script for crop species: currently a `static func` in a `behavior` script; may become an object-type subclass instead.

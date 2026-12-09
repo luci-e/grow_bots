@@ -4,9 +4,12 @@
 	"name": "Crop A",
 	"metabolism": "oxygen_photosynthesis",
 	"ranges": {
-		"moisture_pct": [20, 40],
-		"temperature_c": [10, 25],
-		"light_klux": [30, 100]
+		"core:soil_moisture": [20, 40],
+		"core:air_temperature": [10, 25],
+		"core:daylight": [30, 100]
 	},
-	"growth_days": 2
+	"growth_days": 2,
+	"consumes": {
+		"core:soil_moisture": 5
+	}
 }

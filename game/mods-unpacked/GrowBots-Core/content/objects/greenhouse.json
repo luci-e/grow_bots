@@ -1,0 +1,5 @@
+{
+	"id": "core:greenhouse",
+	"type": "object_type",
+	"script": "scripts/objects/greenhouse.gd"
+}

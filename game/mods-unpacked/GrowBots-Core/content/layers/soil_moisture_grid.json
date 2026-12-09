@@ -1,0 +1,11 @@
+{
+	"id": "core:soil_moisture_grid",
+	"type": "object_type",
+	"script": "scripts/layers/moisture_grid.gd",
+	"quantity": "core:soil_moisture",
+	"mode": "replace",
+	"spacing_m": 1,
+	"initial": 30,
+	"evaporation_pct_per_day": 15,
+	"evaporation_change_per_c": 0.05
+}

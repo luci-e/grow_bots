@@ -16,6 +16,8 @@ extends RefCounted
 ##   range_set  a dict whose listed "keys" are all ranges
 ##   ref        the ID of another definition whose type is "ref"
 ##   ref_list   an array of such IDs
+##   map        a dict whose keys are IDs of type "ref" and whose values match "values"
+##              (another field spec), e.g. crop ranges keyed by quantity
 ## Options: "optional": true, "min": n (inclusive), "min_exclusive": n.
 ## Fields not in the schema are allowed and kept, for mods' own scripts.
 
@@ -38,6 +40,16 @@ const BUILTIN_SCHEMAS: Dictionary = {
 	"trait": {
 		"required": {"kind": "array", "optional": true},
 		"optional": {"kind": "array", "optional": true},
+	},
+	## Something that can be measured somewhere: soil moisture, air temperature, ...
+	## Its value at a place comes from field layers (see FieldIndex).
+	## "default": the value where no layer provides it. "min"/"max": limits for stored values.
+	"quantity": {
+		"name": {"kind": "string"},
+		"unit": {"kind": "string"},
+		"default": {"kind": "number", "optional": true},
+		"min": {"kind": "number", "optional": true},
+		"max": {"kind": "number", "optional": true},
 	},
 	## Something a client can do (a verb). "target": "point", "none",
 	## "object:<object type>" (that type or its subtypes) or "object[<trait>]".
@@ -210,6 +222,13 @@ func check_value(field: String, value: Variant, spec: Dictionary) -> PackedStrin
 			else:
 				for item: Variant in value:
 					out.append_array(_check_ref(field, item, spec.get("ref", "")))
+		"map":
+			if not value is Dictionary:
+				out.append("'%s' must be an object" % field)
+			else:
+				for key: Variant in value:
+					out.append_array(_check_ref(field, key, spec.get("ref", "")))
+					out.append_array(check_value("%s.%s" % [field, key], value[key], spec.get("values", {})))
 		var unknown:
 			out.append("'%s' has unknown kind %s in its schema" % [field, str(unknown)])
 	return out

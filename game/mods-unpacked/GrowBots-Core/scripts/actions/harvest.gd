@@ -28,5 +28,5 @@ func apply(ctx: SimContext, command: Command) -> void:
 	if target.has_method("after_harvest"):
 		target.call("after_harvest", ctx)
 	else:
-		ctx.world.remove(target.id)
+		ctx.remove(target.id)
 	ctx.emit("harvested", {"target": target.id, "crate": crate.id, "item": item, "player": command.player_id})

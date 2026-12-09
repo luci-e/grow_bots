@@ -1,0 +1,7 @@
+{
+	"id": "core:daylight",
+	"type": "quantity",
+	"name": "Daylight (the day's peak light)",
+	"unit": "klux",
+	"default": 0
+}

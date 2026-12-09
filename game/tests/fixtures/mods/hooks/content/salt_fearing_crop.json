@@ -1,0 +1,11 @@
+{
+	"id": "hooks:salt_fearing",
+	"type": "core:crop",
+	"name": "Salt-fearing",
+	"metabolism": "oxygen_photosynthesis",
+	"ranges": {
+		"core:soil_moisture": [0, 100],
+		"hooks:salinity": [0, 1]
+	},
+	"growth_days": 2
+}

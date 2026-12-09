@@ -1,22 +1,20 @@
 extends Action
-## Pours water at a point: the full amount there, half on the 4 neighbours.
+## Pours water: the full amount at the spot, half 1 m away in each direction.
+## It goes to whatever soil is there (ground or planter), through the field.
 
-const Moisture := preload("../objects/moisture.gd")
-const NEIGHBOURS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const SPLASH: Array[Vector3] = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
 
 
 func validate(ctx: SimContext, command: Command) -> String:
-	var moisture: Moisture = ctx.singleton("core:moisture")
-	if not moisture.has_point(moisture.point_of(command.target)):
+	if not ctx.fields.is_provided("core:soil_moisture", command.target):
 		return "not farmable soil"
 	return ""
 
 
 func apply(ctx: SimContext, command: Command) -> void:
-	var moisture: Moisture = ctx.singleton("core:moisture")
-	var p := moisture.point_of(command.target)
+	var pos: Vector3 = command.target
 	var amount: float = command.params.amount
-	moisture.add(ctx, p, amount)
-	for offset in NEIGHBOURS:
-		moisture.add(ctx, p + offset, amount * 0.5)
-	ctx.emit("watered", {"point": p, "amount": amount, "player": command.player_id})
+	ctx.fields.add(ctx, "core:soil_moisture", pos, amount)
+	for offset in SPLASH:
+		ctx.fields.add(ctx, "core:soil_moisture", pos + offset, amount * 0.5)
+	ctx.emit("watered", {"position": pos, "amount": amount, "player": command.player_id})

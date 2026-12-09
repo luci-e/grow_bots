@@ -1,0 +1,6 @@
+{
+	"id": "base:layer",
+	"type": "object_type",
+	"script": "scripts/test_layer.gd",
+	"quantity": "base:heat"
+}

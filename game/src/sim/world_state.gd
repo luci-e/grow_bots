@@ -14,6 +14,7 @@ var _objects: Dictionary[int, SimObject] = {}
 var _by_type: Dictionary[String, Array] = {}
 var _singletons: Dictionary[String, SimObject] = {}
 var _tickers: Array[SimObject] = []
+var _children: Dictionary[int, Array] = {}
 
 
 func _init(random_seed: int = 0) -> void:
@@ -34,18 +35,32 @@ func add(obj: SimObject) -> int:
 		_singletons[obj.type_id] = obj
 	if obj.has_method("on_sim_tick"):
 		_tickers.append(obj)
+	if obj.owner_id != 0:
+		if not _children.has(obj.owner_id):
+			_children[obj.owner_id] = []
+		_children[obj.owner_id].append(obj.id)
 	return obj.id
 
 
-func remove(id: int) -> void:
+## Removes an object and everything it owns. Returns all removed objects.
+## Usually called through SimContext.remove(), which also detaches field layers.
+func remove(id: int) -> Array[SimObject]:
+	var removed: Array[SimObject] = []
 	var obj: SimObject = _objects.get(id)
 	if obj == null:
-		return
+		return removed
+	for child_id: int in _children.get(id, []):
+		removed.append_array(remove(child_id))
+	_children.erase(id)
+	if obj.owner_id != 0 and _children.has(obj.owner_id):
+		_children[obj.owner_id].erase(id)
+	removed.append(obj)
 	_objects.erase(id)
 	_by_type[obj.type_id].erase(obj)
 	_tickers.erase(obj)
 	if _singletons.get(obj.type_id) == obj:
 		_singletons.erase(obj.type_id)
+	return removed
 
 
 func has(id: int) -> bool:

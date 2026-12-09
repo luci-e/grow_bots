@@ -1,0 +1,7 @@
+{
+	"id": "core:light",
+	"type": "quantity",
+	"name": "Light",
+	"unit": "klux",
+	"default": 0
+}

@@ -6,7 +6,7 @@ extends Node
 func _ready() -> void:
 	var content: ContentRegistry = Game.content
 	print("Grow Bots: %d mods active" % ModLoaderStore.mod_load_order.size())
-	var types: Array[String] = ["content_type", "object_type", "action"]
+	var types: Array[String] = ["content_type", "quantity", "trait", "object_type", "action"]
 	types.append_array(content.ids_of_type("content_type"))
 	for type_name in types:
 		print("  %-18s %s" % [type_name, ", ".join(content.ids_of_type(type_name))])
@@ -17,7 +17,7 @@ func _ready() -> void:
 	if not core.errors.is_empty():
 		_quit(1)
 		return
-	core.ctx.singleton("core:moisture").allocate(Rect2i(0, 0, 8, 8))
+	core.ctx.create("core:farm_zone").place(core.ctx, AABB(Vector3(0, -1, 0), Vector3(7, 2, 7)))
 	core.events_flushed.connect(func(events: Array[Dictionary]) -> void:
 		for event in events:
 			print("  ", event))

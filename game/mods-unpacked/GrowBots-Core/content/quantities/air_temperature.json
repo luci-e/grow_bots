@@ -1,0 +1,7 @@
+{
+	"id": "core:air_temperature",
+	"type": "quantity",
+	"name": "Air temperature",
+	"unit": "°C",
+	"default": 20
+}

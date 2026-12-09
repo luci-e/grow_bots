@@ -16,6 +16,9 @@ var id: int = 0
 var type_id: String = ""
 ## The object type's definition, for settings stored in JSON.
 var definition: Dictionary = {}
+## The object this one belongs to (0 = none). Removing the owner removes it too:
+## a planter's soil layer goes away with the planter.
+var owner_id: int = 0
 
 
 ## Called once, right after the object is added to the world.

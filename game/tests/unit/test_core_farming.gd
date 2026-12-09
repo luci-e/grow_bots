@@ -2,6 +2,8 @@ extends GutTest
 ## The core mod's farming rules: plant, water, grow, wither, harvest.
 
 const CropPlant := preload("res://mods-unpacked/GrowBots-Core/scripts/objects/crop_plant.gd")
+## The farm zone every test starts with: 8 x 8 m of soil at the origin.
+const FARM := AABB(Vector3(0, -1, 0), Vector3(7, 2, 7))
 
 var events: Array[Dictionary] = []
 var _cores: Array[SimCore] = []
@@ -19,7 +21,8 @@ func _core(content: ContentRegistry = Game.content) -> SimCore:
 	world.planet_id = "core:test_planet"
 	var core := SimCore.new(world, content)
 	assert_eq(core.errors, PackedStringArray())
-	core.ctx.singleton("core:moisture").allocate(Rect2i(0, 0, 8, 8))
+	var zone: SimObject = core.ctx.create("core:farm_zone")
+	assert_eq(zone.place(core.ctx, FARM), "")
 	events.clear()
 	_cores.append(core)
 	core.events_flushed.connect(func(batch: Array[Dictionary]) -> void: events.append_array(batch))
@@ -33,6 +36,10 @@ func _day(core: SimCore) -> int:
 func _plant(core: SimCore, pos: Vector3, species := "core:crop_a") -> CropPlant:
 	core.submit(Command.make("core:plant", pos, {"species": species}))
 	return core.ctx.world.objects_of_type("core:crop_plant").back()
+
+
+func _moisture(core: SimCore, pos: Vector3) -> float:
+	return core.ctx.fields.sample(core.ctx, "core:soil_moisture", pos)
 
 
 func _of_type(type_name: String) -> Array:
@@ -74,14 +81,13 @@ func test_dry_crop_withers_and_says_why() -> void:
 	assert_true(crop.withered)
 	var withered := _of_type("crop_withered")
 	assert_eq(withered.size(), 1)
-	assert_eq(withered[0].limiting, "moisture_pct")
+	assert_eq(withered[0].limiting, "core:soil_moisture")
 
 
 func test_moisture_never_goes_negative() -> void:
 	var core := _core()
 	core.run_ticks(_day(core) * 10)
-	var moisture: GridField = core.ctx.singleton("core:moisture")
-	assert_eq(moisture.value_at(Vector2i(2, 2)), 0.0)
+	assert_eq(_moisture(core, Vector3(2, 0, 2)), 0.0)
 
 
 func test_rules_for_planting_and_harvesting() -> void:
@@ -106,10 +112,9 @@ func test_tick_order_does_not_change_results() -> void:
 			_plant(core, Vector3(x, 0, 1), "core:crop_a" if x % 2 == 0 else "core:crop_b")
 		core.submit(Command.make("core:water", Vector3(1, 0, 1), {"amount": 25.0}))
 		core.run_ticks(_day(core) * 2)
-		var moisture: GridField = core.ctx.singleton("core:moisture")
 		var snapshot: Array = []
 		for crop: CropPlant in core.ctx.world.objects_of_type("core:crop_plant"):
-			snapshot.append([crop.progress, crop.health, crop.quality, moisture.value_at(crop.point)])
+			snapshot.append([crop.progress, crop.health, crop.quality, _moisture(core, crop.position)])
 		results.append(snapshot)
 	assert_eq(results[0], results[1])
 
@@ -161,6 +166,56 @@ func test_missing_required_hook_is_reported() -> void:
 		"script": "res://tests/fixtures/mods/base/scripts/counter.gd", "traits": ["core:harvestable"]}])
 	var core := SimCore.new(WorldState.new(), content)
 	assert_string_contains("\n".join(core.errors), "hooks:fake (test): is core:harvestable but its script has no harvest_problem()")
+
+
+func test_planter_straddling_the_farm_edge_keeps_its_own_soil() -> void:
+	var core := _core()
+	core.submit(Command.make("core:water", Vector3(6, 0, 3), {"amount": 20.0}))
+	var planter: SimObject = core.ctx.create("core:planter")
+	assert_eq(planter.place(core.ctx, AABB(Vector3(6, -1, 2), Vector3(4, 2, 2))), "", "half in, half out of the farm")
+	assert_almost_eq(_moisture(core, Vector3(6, 0, 3)), 50.0, 0.001, "started from the ground it covered")
+	assert_almost_eq(_moisture(core, Vector3(9, 0, 3)), 30.0, 0.001, "outside the farm: nothing below, so 'initial'")
+	core.submit(Command.make("core:water", Vector3(8, 0, 3), {"amount": 10.0}))
+	assert_almost_eq(_moisture(core, Vector3(8, 0, 3)), 40.0, 0.001, "watering reaches the planter")
+	assert_almost_eq(_moisture(core, Vector3(7, 0, 3)), 45.0, 0.001, "the splash lands in the planter too")
+	core.submit(Command.make("core:plant", Vector3(9, 0, 3), {"species": "core:crop_a"}))
+	assert_eq(_of_type("command_rejected"), [] as Array[Dictionary], "a planter outside the farm is farmable")
+	core.ctx.remove(planter.id)
+	assert_almost_eq(_moisture(core, Vector3(6, 0, 3)), 50.0, 0.001, "the ground below is untouched")
+	assert_almost_eq(_moisture(core, Vector3(7, 0, 3)), 40.0, 0.001)
+	assert_false(core.ctx.fields.is_provided("core:soil_moisture", Vector3(9, 0, 3)))
+
+
+func test_greenhouse_climate_heater_and_blended_walls() -> void:
+	var core := _core()
+	var noon := _day(core) / 2
+	core.run_ticks(noon)
+	var outside := core.ctx.fields.sample(core.ctx, "core:air_temperature", Vector3(50, 0, 50))
+	var greenhouse: SimObject = core.ctx.create("core:greenhouse")
+	assert_eq(greenhouse.place(core.ctx, AABB(Vector3(20, -1, 20), Vector3(10, 4, 10))), "")
+	var heater: SimObject = core.ctx.create("core:heater")
+	assert_eq(heater.place(core.ctx, Vector3(25, 0, 25)), "")
+	var temp := func(x: float, z: float) -> float:
+		return core.ctx.fields.sample(core.ctx, "core:air_temperature", Vector3(x, 0, z))
+	assert_almost_eq(temp.call(23, 23), 27.0, 0.001, "22 °C inside + 5 from the heater")
+	assert_almost_eq(temp.call(28.5, 20.5), lerpf(outside, 22.0, 0.5), 0.001, "half way at 0.5 m from the wall")
+	assert_almost_eq(temp.call(50, 50), outside, 0.001)
+	var second: SimObject = core.ctx.create("core:greenhouse")
+	assert_eq(second.place(core.ctx, AABB(Vector3(25, -1, 25), Vector3(10, 4, 10))), "overlaps another climate-controlled space")
+	assert_eq(second.place(core.ctx, AABB(Vector3(30, -1, 20), Vector3(10, 4, 10))), "", "next to it is fine")
+
+
+func test_a_mod_quantity_works_with_crops_that_mention_it() -> void:
+	var core := _core(_with_hooks_mod())
+	var salt: FieldLayer = core.ctx.create("hooks:salt_flat")
+	salt.bounds = AABB(Vector3(4, -1, 0), Vector3(3, 2, 7))
+	assert_eq(core.ctx.fields.add_layer(core.ctx, salt), "")
+	var fine := _plant(core, Vector3(1, 0, 1), "hooks:salt_fearing")
+	var salty := _plant(core, Vector3(5, 0, 1), "hooks:salt_fearing")
+	core.run_ticks(_day(core) * 2)
+	assert_false(fine.withered)
+	assert_true(salty.withered)
+	assert_eq(_of_type("crop_withered")[0].limiting, "hooks:salinity")
 
 
 func test_species_hook_can_change_the_harvest() -> void:

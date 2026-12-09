@@ -1,21 +1,22 @@
 extends SimObject
 ## A planted crop. Its species (a "core:crop" definition) says what it likes.
+## It knows nothing about soil or weather: it samples whatever quantities its
+## species lists in "ranges", so a mod's new quantity (salinity, say) works
+## with any crop that mentions it.
 ##
 ## Each tick:
-## - fitness per condition: 1 inside the species' range, falling off outside it
+## - fitness per quantity: 1 inside the species' range, falling off outside it
 ## - overall fitness = the lowest one (Liebig's law of the minimum); `limiting`
-##   says which condition is holding it back
+##   says which quantity is holding it back
 ## - growth += fitness / growth_days; quality = average fitness so far
 ## - health drops while fitness is very low and recovers otherwise; at 0 it withers
-## - it drinks from the moisture field (a take, so neighbours share fairly)
+## - it takes what its species "consumes" (per day) from those quantities
 ##
 ## Traits: core:harvestable (harvest_problem, harvest_yield). After harvest it's
 ## removed (the default). The species' "behavior" script can define
 ## `static func on_harvest(ctx, crop, result: Dictionary)` to change the yield.
 
 const Clock := preload("clock.gd")
-const Env := preload("environment.gd")
-const Moisture := preload("moisture.gd")
 
 ## Progress at which each stage starts.
 const STAGES: Array[Array] = [["seed", 0.0], ["sprout", 0.1], ["growing", 0.4], ["mature", 1.0]]
@@ -24,10 +25,9 @@ const SUFFERING_FITNESS := 0.25
 ## Health lost per day at fitness 0 (a full day of hostile conditions kills it).
 const HEALTH_LOSS_PER_DAY := 1.0
 const HEALTH_GAIN_PER_DAY := 0.5
-const DEFAULT_WATER_USE_PCT_PER_DAY := 5.0
 
 var species_id: String = ""
-var point := Vector2i.ZERO
+var position := Vector3.ZERO
 ## 0 to 1; mature at 1.
 var progress := 0.0
 var stage := "seed"
@@ -36,6 +36,7 @@ var quality := 0.0
 var health := 1.0
 var withered := false
 var fitness := 0.0
+## The quantity holding it back most ("" when all are fine).
 var limiting := ""
 
 var _quality_sum := 0.0
@@ -47,22 +48,15 @@ func on_sim_tick(ctx: SimContext) -> void:
 		return
 	var species := ctx.content.get_def(species_id)
 	var clock: Clock = ctx.singleton("core:clock")
-	var environment: Env = ctx.singleton("core:environment")
-	var moisture: Moisture = ctx.singleton("core:moisture")
 	var dt := clock.days_per_tick()
 
-	var conditions := {
-		"moisture_pct": moisture.value_at(point),
-		"temperature_c": environment.air_temperature_c(ctx),
-		"light_klux": environment.daylight_klux(ctx),
-	}
 	fitness = 1.0
 	limiting = ""
-	for condition: String in conditions:
-		var score := condition_fitness(conditions[condition], species.ranges[condition])
+	for quantity: String in species.ranges:
+		var score := condition_fitness(ctx.fields.sample(ctx, quantity, position), species.ranges[quantity])
 		if score < fitness:
 			fitness = score
-			limiting = condition
+			limiting = quantity
 
 	progress = minf(1.0, progress + fitness * dt / species.growth_days)
 	_quality_sum += fitness
@@ -74,7 +68,9 @@ func on_sim_tick(ctx: SimContext) -> void:
 	else:
 		health = minf(1.0, health + HEALTH_GAIN_PER_DAY * dt)
 
-	moisture.take(ctx, point, species.get("water_use_pct_per_day", DEFAULT_WATER_USE_PCT_PER_DAY) * dt, id)
+	var consumes: Dictionary = species.get("consumes", {})
+	for quantity: String in consumes:
+		ctx.fields.take(ctx, quantity, position, consumes[quantity] * dt, id)
 
 	if health <= 0.0:
 		health = 0.0

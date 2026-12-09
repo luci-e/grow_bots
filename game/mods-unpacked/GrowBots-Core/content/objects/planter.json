@@ -1,0 +1,5 @@
+{
+	"id": "core:planter",
+	"type": "object_type",
+	"script": "scripts/objects/soil_area.gd"
+}

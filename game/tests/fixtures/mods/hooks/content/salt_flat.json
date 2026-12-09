@@ -1,0 +1,7 @@
+{
+	"id": "hooks:salt_flat",
+	"type": "object_type",
+	"script": "res://mods-unpacked/GrowBots-Core/scripts/layers/constant_layer.gd",
+	"quantity": "hooks:salinity",
+	"value": 5
+}

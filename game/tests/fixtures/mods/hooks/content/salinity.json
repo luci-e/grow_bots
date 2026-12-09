@@ -1,0 +1,7 @@
+{
+	"id": "hooks:salinity",
+	"type": "quantity",
+	"name": "Salinity",
+	"unit": "g/L",
+	"default": 0
+}

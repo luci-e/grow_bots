@@ -1,0 +1,6 @@
+{
+	"id": "core:heater",
+	"type": "object_type",
+	"script": "scripts/objects/heater.gd",
+	"radius_m": 3
+}

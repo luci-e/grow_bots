@@ -1,0 +1,8 @@
+{
+	"id": "core:heat_layer",
+	"type": "object_type",
+	"script": "scripts/layers/constant_layer.gd",
+	"quantity": "core:air_temperature",
+	"mode": "add",
+	"value": 5
+}

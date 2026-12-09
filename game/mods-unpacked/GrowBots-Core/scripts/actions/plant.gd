@@ -1,30 +1,29 @@
 extends Action
-## Plants a crop at a point of farmable soil.
+## Plants a crop on farmable soil (anywhere soil moisture is provided), at
+## least MIN_SPACING_M away from other crops.
 
 const CropPlant := preload("../objects/crop_plant.gd")
-const Moisture := preload("../objects/moisture.gd")
+const MIN_SPACING_M := 0.75
 
 
 func validate(ctx: SimContext, command: Command) -> String:
-	var moisture: Moisture = ctx.singleton("core:moisture")
-	var p := moisture.point_of(command.target)
-	if not moisture.has_point(p):
+	var pos: Vector3 = command.target
+	if not ctx.fields.is_provided("core:soil_moisture", pos):
 		return "not farmable soil"
-	if crop_at(ctx, p) != null:
+	if crop_near(ctx, pos, MIN_SPACING_M) != null:
 		return "something is already growing there"
 	return ""
 
 
 func apply(ctx: SimContext, command: Command) -> void:
-	var moisture: Moisture = ctx.singleton("core:moisture")
 	var crop: CropPlant = ctx.create("core:crop_plant")
 	crop.species_id = command.params.species
-	crop.point = moisture.point_of(command.target)
-	ctx.emit("planted", {"crop": crop.id, "species": crop.species_id, "point": crop.point, "player": command.player_id})
+	crop.position = command.target
+	ctx.emit("planted", {"crop": crop.id, "species": crop.species_id, "position": crop.position, "player": command.player_id})
 
 
-static func crop_at(ctx: SimContext, p: Vector2i) -> CropPlant:
+static func crop_near(ctx: SimContext, pos: Vector3, distance: float) -> CropPlant:
 	for crop: CropPlant in ctx.world.objects_of_type("core:crop_plant"):
-		if crop.point == p:
+		if crop.position.distance_to(pos) < distance:
 			return crop
 	return null

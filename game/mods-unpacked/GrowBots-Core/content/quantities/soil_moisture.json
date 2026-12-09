@@ -1,0 +1,9 @@
+{
+	"id": "core:soil_moisture",
+	"type": "quantity",
+	"name": "Soil moisture",
+	"unit": "%",
+	"default": 0,
+	"min": 0,
+	"max": 100
+}

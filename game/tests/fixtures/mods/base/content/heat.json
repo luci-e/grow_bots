@@ -1,0 +1,7 @@
+{
+	"id": "base:heat",
+	"type": "quantity",
+	"name": "Heat",
+	"unit": "u",
+	"default": 7
+}

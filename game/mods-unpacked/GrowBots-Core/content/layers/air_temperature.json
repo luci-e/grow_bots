@@ -1,0 +1,7 @@
+{
+	"id": "core:air_temperature_formula",
+	"type": "object_type",
+	"script": "scripts/layers/air_temperature.gd",
+	"singleton": true,
+	"quantity": "core:air_temperature"
+}

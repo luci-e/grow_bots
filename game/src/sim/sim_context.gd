@@ -9,6 +9,8 @@ var content: ContentRegistry
 var events: Array[Dictionary] = []
 ## Problems creating objects (bad scripts). Collected by SimCore.
 var errors: PackedStringArray = []
+## Every quantity's field layers: sample, add, take (see FieldIndex).
+var fields := FieldIndex.new()
 
 var _scripts: Dictionary[String, GDScript] = {}
 var _traits: Dictionary[String, Array] = {}
@@ -31,8 +33,9 @@ func emit(type: String, fields: Dictionary = {}) -> void:
 
 
 ## Creates an object of a declared object type and adds it to the world.
+## `owner_id`: the object it belongs to; it's removed together with its owner.
 ## Returns null (and records an error) if the type or its script is broken.
-func create(type_id: String) -> SimObject:
+func create(type_id: String, owner_id: int = 0) -> SimObject:
 	var def := content.get_def(type_id)
 	if def.get("type") != "object_type":
 		_fail("%s is not an object type" % type_id)
@@ -46,9 +49,17 @@ func create(type_id: String) -> SimObject:
 		return null
 	obj.type_id = type_id
 	obj.definition = def
+	obj.owner_id = owner_id
 	world.add(obj)
 	obj.on_created(self)
 	return obj
+
+
+## Removes an object, everything it owns, and their field layers.
+func remove(id: int) -> void:
+	for obj in world.remove(id):
+		if obj is FieldLayer:
+			fields.remove_layer(obj)
 
 
 ## The single object of a singleton type, e.g. singleton("core:clock").
@@ -130,6 +141,7 @@ func resolve_requests() -> void:
 	owners.sort_custom(func(a: SimObject, b: SimObject) -> bool: return a.id < b.id)
 	for owner in owners:
 		owner.resolve_requests(self)
+	fields.after_resolution()
 
 
 func _script_for(type_id: String, def: Dictionary) -> GDScript:

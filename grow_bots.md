@@ -75,7 +75,7 @@ Small farming robots are sent to alien planets to grow crops. Each planet has it
  
 **Meta loop (between sessions):**
 - **Order board:** a bulletin board lists the available orders. The friends pick one to take.
-- **Orders expire with the in-game clock.** If nobody takes an order before its expiry date, it disappears, and new ones get posted. *(TBD: does the clock only advance when you play a run? Is there a long-term calendar?)*
+- **Orders expire in planet days** (the sun, not local time). If nobody takes an order before its expiry date, it disappears, and new ones get posted. *(TBD: does the clock only advance when you play a run? Is there a long-term calendar?)*
 - Every delivered order earns **reputation** and **money**, plus the reward for the outcome tier reached.
 - Higher reputation unlocks more prestigious clients, harder orders and better rewards.
 - Money is spent at the **market** on parts and other upgrades.

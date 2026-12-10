@@ -3,19 +3,20 @@
 Working list. Decisions go to `ARCHITECTURE.md`; this file only tracks what's left.
 Roughly in order within each section.
 
-## Bugs (small, fix first)
-- [ ] **Blend edge with nothing below is hard.** The quantity's default should act as the bottom layer, so a lone blend layer (the gravity well on `core:time_rate`) fades out. Add a test for the edge value. (§5.4)
-- [ ] **`granted()` can report a stale or wrong amount.** The "taken from" record is only replaced when someone takes, and resolution also runs after every command. Keep it per requester and clear it each resolution. (§5.3)
-- [ ] **Crop spacing ignores subtypes.** `plant.gd` uses `objects_of_type("core:crop_plant")`; a modded vine doesn't block planting. Check by trait or `is_a` instead.
-- [ ] **Object-type settings are unvalidated.** Let object types (or their scripts) declare a schema for their extra fields (`mode`, `blend_m`, `radius_m`, `value`, ...), and reject unknown `mode` strings.
+## Done
+- [x] Blend edge with nothing below: the default is now the bottom of every stack.
+- [x] `granted()` keeps each requester's answer until it takes again.
+- [x] Crop spacing: crops are boxes in physics; subtypes and other things (heaters) block planting.
+- [x] Object-type settings are declared by scripts and traits and checked at startup.
+- [x] What's near: space through physics (§5.8): `objects_at / in / near`, `overlapping`, filters by trait or type.
 
-## Engine gaps (from the meta review; do with the bugs)
-- [ ] **What's near:** generic place for objects (optional `position`, or `bounds()` for things with an extent) and `ctx.objects_near(pos, radius, trait_or_type)`, matching subtypes. Linear scan is fine for run sizes; a grid/BVH later behind the same call. Replaces `crop_near` (fixes the spacing bug). Needed for pollination, companion planting, robots finding work.
+## Engine gaps (from the meta review)
 - [ ] **Quantity kinds:** `number` (now), `vector` (wind, water flow; replace/blend/add all work, blend = lerp), `category` (soil type, biome; replace only, no blend or add). `sample()` returns the quantity's kind.
 - [ ] **Flow / transport between owners** (planter → ground, tank → channel → field): pattern = take this tick, add what was `granted()` next tick. Conserves water, 1-tick lag. Depends on the `granted()` fix. Movers give away at most ~¼ of the difference per tick (stability). Flow inside one grid is just the grid's own tick. A one-step "transfer" request only if the lag ever matters.
 
 ## Decisions needed
-- [ ] **Physical space vs field exclusivity.** Who says "two things can't stand in the same spot"? Proposal: a space/occupancy check (later physics or the voxel grid) for placement; `exclusive` stays only for "this quantity can't be shared".
+- [ ] **Physical space vs field exclusivity.** Space now exists (§5.8). Give greenhouses, planters, farm zones bodies, and decide what blocks what (collision layers: a crop stands inside a planter; a planter can't cut through a greenhouse wall). Then `exclusive` is only for "this quantity can't be shared".
+- [ ] **Plant taxonomy:** strata (ground cover, shrub, canopy...), bounds that grow with the crop, trees shading through light add layers, maybe several boxes per plant (trunk + crown).
 - [ ] **Requests into layers that store nothing.** Drop the formula/constant shares and recompute among storing layers, or keep "what you read is what you change"?
 - [ ] **Restore on load** without the handover (needed before saving).
 - [ ] **Light for crops:** replace `core:daylight` (the day's peak) with light accumulated over the local day?
@@ -32,7 +33,7 @@ Roughly in order within each section.
 - [ ] **Debug viewer:** top-down 2D plot, moisture as color, crops as dots, time-speed buttons.
 
 ## Performance (when it matters)
-- [ ] Per-chunk layer index (now one flat list per quantity).
+- [ ] Per-chunk layer index (now one flat list per quantity). Or put layers in physics as areas: point queries cost ~0.5 µs.
 - [ ] Packed per-chunk grid storage.
 - [ ] Cache `time_rate` / `day_length` per chunk or per tick; every crop and moisture point samples them each tick (demo: ~25 s for 3 days, 1 crop).
 

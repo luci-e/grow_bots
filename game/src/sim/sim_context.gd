@@ -11,15 +11,22 @@ var events: Array[Dictionary] = []
 var errors: PackedStringArray = []
 ## Every quantity's field layers: sample, add, take (see FieldIndex).
 var fields := FieldIndex.new()
+## Where things are: physics bodies of placed objects (see SimSpace).
+var space: SimSpace
 
 var _scripts: Dictionary[String, GDScript] = {}
 var _traits: Dictionary[String, Array] = {}
 var _to_resolve: Array[SimObject] = []
+## [object id, new position], applied at resolution.
+var _moves: Array[Array] = []
 
 
-func _init(p_world: WorldState, p_content: ContentRegistry) -> void:
+## `physics_space`: the physics space to use (the game world's); by default the
+## simulation gets a private one.
+func _init(p_world: WorldState, p_content: ContentRegistry, physics_space := RID()) -> void:
 	world = p_world
 	content = p_content
+	space = SimSpace.new(physics_space)
 
 
 ## Records an event. Events are plain data, e.g.
@@ -60,6 +67,71 @@ func remove(id: int) -> void:
 	for obj in world.remove(id):
 		if obj is FieldLayer:
 			fields.remove_layer(obj)
+		space.remove_body(obj.id)
+		fields.forget(obj.id)
+
+
+## Gives an object a physics body standing at `position`. `shape` defaults to
+## the object type's "shape". Doesn't check for overlaps: actions check
+## overlapping() in validate() first. Returns "" or what's wrong.
+func place(obj: SimObject, position: Vector3, shape: Dictionary = {}) -> String:
+	if shape.is_empty():
+		shape = obj.definition.get("shape", {})
+	var problem := SimSpace.shape_problem(shape)
+	if not problem.is_empty():
+		return "%s: %s" % [obj.type_id, problem]
+	space.set_body(obj.id, shape, position)
+	obj.position = position
+	obj.placed = true
+	return ""
+
+
+## Moves a placed object. Applied at the end of the tick (or action), so during
+## a tick everyone sees where things were when it started.
+func move(obj: SimObject, position: Vector3) -> void:
+	_moves.append([obj.id, position])
+
+
+## Placed objects whose shape contains the point. `filter`: a trait or an object
+## type (subtypes included); "" for anything. Sorted by ID.
+func objects_at(point: Vector3, filter := "") -> Array[SimObject]:
+	return _objects(space.ids_at(point), filter)
+
+
+## Placed objects overlapping a box (touching doesn't count).
+func objects_in(box: AABB, filter := "") -> Array[SimObject]:
+	return _objects(space.ids_in(box), filter)
+
+
+## Placed objects with any part within `radius` of a point.
+func objects_near(point: Vector3, radius: float, filter := "") -> Array[SimObject]:
+	return _objects(space.ids_near(point, radius), filter)
+
+
+## Placed objects a shape standing at `position` would overlap.
+func overlapping(shape: Dictionary, position: Vector3, filter := "") -> Array[SimObject]:
+	return _objects(space.ids_overlapping(shape, position), filter)
+
+
+## Whether an object matches a filter: a trait it has, or a type it is (or extends).
+func matches(obj: SimObject, filter: String) -> bool:
+	if filter.is_empty():
+		return true
+	match content.get_def(filter).get("type"):
+		"trait":
+			return has_trait(obj, filter)
+		"object_type":
+			return is_a(obj, filter)
+	return false
+
+
+func _objects(ids: Array[int], filter: String) -> Array[SimObject]:
+	var out: Array[SimObject] = []
+	for id in ids:
+		var obj := world.get_object(id)
+		if obj != null and matches(obj, filter):
+			out.append(obj)
+	return out
 
 
 ## True if the object is of this type, or of a type whose script extends its script.
@@ -137,6 +209,13 @@ func resolve_requests() -> void:
 	for owner in owners:
 		owner.resolve_requests(self)
 	fields.after_resolution()
+	var moves := _moves
+	_moves = []
+	for move_request in moves:
+		var obj := world.get_object(move_request[0])
+		if obj != null and obj.placed:
+			space.move_body(obj.id, move_request[1])
+			obj.position = move_request[1]
 
 
 func _script_for(type_id: String, def: Dictionary) -> GDScript:

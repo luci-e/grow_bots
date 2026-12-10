@@ -1,0 +1,1 @@
+{"id": "base:big_block", "type": "object_type", "script": "scripts/big_block.gd", "shape": {"box": [2, 2, 2]}}

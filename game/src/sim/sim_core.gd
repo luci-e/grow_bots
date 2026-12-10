@@ -31,11 +31,13 @@ var _pending: Array[Command] = []
 var _busy := false
 
 
-func _init(world: WorldState, content: ContentRegistry) -> void:
-	ctx = SimContext.new(world, content)
+## `physics_space`: the game world's physics space; tests leave it out and get a private one.
+func _init(world: WorldState, content: ContentRegistry, physics_space := RID()) -> void:
+	ctx = SimContext.new(world, content, physics_space)
 	for action_id in content.ids_of_type("action"):
 		_load_action(action_id)
 	_check_traits()
+	_check_settings()
 	errors.append_array(ctx.errors)
 
 
@@ -180,6 +182,41 @@ func _check_traits() -> void:
 			for method: String in content.get_def(trait_id).get("required", []):
 				if not SimContext.script_has_method(script, method):
 					errors.append("%s (%s): is %s but its script has no %s()" % [type_id, content.source_of(type_id), trait_id, method])
+
+
+## Every object type's JSON fields must be declared settings (see SimObject.settings()).
+func _check_settings() -> void:
+	var content := ctx.content
+	for type_id in content.ids_of_type("object_type"):
+		var script := ctx.script_of(type_id)
+		if script == null:
+			continue
+		var schema := settings_of(type_id)
+		var def := content.get_def(type_id)
+		for field: String in def:
+			if not schema.has(field) and not field in ["id", "type", "script", "traits"]:
+				errors.append("%s (%s): unknown setting '%s' (not declared by its script or traits)" % [type_id, content.source_of(type_id), field])
+		for field: String in schema:
+			for problem in content.check_value(field, def.get(field), schema[field]):
+				errors.append("%s (%s): %s" % [type_id, content.source_of(type_id), problem])
+		if def.has("shape"):
+			var problem := SimSpace.shape_problem(def.shape)
+			if not problem.is_empty():
+				errors.append("%s (%s): %s" % [type_id, content.source_of(type_id), problem])
+
+
+## The settings an object type may have in its JSON: declared by its script,
+## its base scripts and its traits.
+func settings_of(type_id: String) -> Dictionary:
+	var out := {}
+	var script: Script = ctx.script_of(type_id)
+	while script != null:
+		if SimContext.script_has_method(script, "settings"):
+			out.merge(script.call("settings"))
+		script = script.get_base_script()
+	for trait_id in ctx.traits_of(type_id):
+		out.merge(ctx.content.get_def(trait_id).get("settings", {}))
+	return out
 
 
 func _flush() -> void:

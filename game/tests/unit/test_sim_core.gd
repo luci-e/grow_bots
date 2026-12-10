@@ -118,3 +118,18 @@ func test_broken_scripts_are_reported() -> void:
 	assert_string_contains(all, "can't load script res://nope.gd")
 	assert_string_contains(all, "doesn't extend Action")
 	assert_push_error("can't load script")
+
+
+func test_object_type_settings_are_checked() -> void:
+	var core := _core([
+		{"id": "base:typo", "type": "object_type", "script": "scripts/test_layer.gd", "quantity": "base:heat", "blnd_m": 1},
+		{"id": "base:bad_mode", "type": "object_type", "script": "scripts/test_layer.gd", "quantity": "base:heat", "mode": "blnd"},
+		{"id": "base:no_quantity", "type": "object_type", "script": "scripts/test_layer.gd"},
+		{"id": "base:bad_shape", "type": "object_type", "script": "scripts/block.gd", "shape": {"box": [1, 1]}},
+	])
+	var all := "\n".join(core.errors)
+	assert_string_contains(all, "base:typo (test): unknown setting 'blnd_m'")
+	assert_string_contains(all, "base:bad_mode (test): 'mode' must be one of replace, blend, add")
+	assert_string_contains(all, "base:no_quantity (test): missing 'quantity'")
+	assert_string_contains(all, "base:bad_shape (test): a box needs three sizes above 0")
+	assert_eq(core.errors.size(), 4, all)

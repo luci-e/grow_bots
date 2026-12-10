@@ -1,9 +1,14 @@
 extends SimObject
-## A heater: adds warmth (an add layer, +5 °C) within "radius_m" of where it stands.
+## A heater: adds warmth (an add layer, +5 °C) within "radius_m" of where it
+## stands. It's a physical thing too: its body (the type's "shape") blocks planting.
 
 const ConstantLayer := preload("../layers/constant_layer.gd")
 
 var heat_layer: int = 0
+
+
+static func settings() -> Dictionary:
+	return {"radius_m": {"kind": "number", "min_exclusive": 0, "optional": true}}
 
 
 func place(ctx: SimContext, center: Vector3) -> String:
@@ -16,4 +21,4 @@ func place(ctx: SimContext, center: Vector3) -> String:
 		ctx.remove(layer.id)
 		return problem
 	heat_layer = layer.id
-	return ""
+	return ctx.place(self, center)

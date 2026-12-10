@@ -4,18 +4,19 @@ extends RefCounted
 ## them; routes add/take requests to the layers in proportion to their share.
 ##
 ## Stacking at a position (ARCHITECTURE.md §5.4):
-## 1. REPLACE and BLEND layers covering it, largest region at the bottom
+## 1. The quantity's "default" is the bottom of every stack.
+## 2. REPLACE and BLEND layers covering it go on top, largest region lowest
 ##    (same size: the newer one on top, with a warning when they're attached).
-##    Bottom one counts fully; each layer above mixes in with its weight
-##    (REPLACE: 1, so it hides everything below; BLEND: fades at its edges).
-## 2. ADD layers covering it are added on top, scaled by their weight.
-## 3. Nothing covering it: the quantity's "default".
+##    Each mixes in with its weight (REPLACE: 1, so it hides everything below;
+##    BLEND: fades at its edges into what's below, the default included).
+## 3. ADD layers covering it are added on top, scaled by their weight.
 
 ## Problems that don't stop the game but should be fixed (e.g. same-size overlaps).
 var warnings: PackedStringArray = []
 
 var _layers: Dictionary[String, Array] = {}
 var _taken_from: Dictionary[int, Array] = {}
+## Per requester: the layers it took from at its most recent resolution.
 var _last_taken_from: Dictionary[int, Array] = {}
 
 
@@ -66,7 +67,8 @@ func is_provided(quantity: String, pos: Vector3) -> bool:
 
 
 ## The REPLACE/BLEND layers that make up the value here, with their share:
-## [[layer, share], ...], bottom first. Shares add up to 1.
+## [[layer, share], ...], bottom first. The quantity's default gets the rest
+## (1 - the sum of the shares).
 func contributions(quantity: String, pos: Vector3) -> Array[Array]:
 	var stack: Array[FieldLayer] = []
 	for layer: FieldLayer in _layers.get(quantity, []):
@@ -75,7 +77,7 @@ func contributions(quantity: String, pos: Vector3) -> Array[Array]:
 	stack.sort_custom(_is_below)
 	var out: Array[Array] = []
 	for layer in stack:
-		var w := 1.0 if out.is_empty() else layer.weight(pos)
+		var w := layer.weight(pos)
 		for entry in out:
 			entry[1] *= 1.0 - w
 		out.append([layer, w])
@@ -87,12 +89,13 @@ func contributions(quantity: String, pos: Vector3) -> Array[Array]:
 func sample(ctx: SimContext, quantity: String, pos: Vector3, tick: int = -1, include_add: bool = true) -> float:
 	if tick < 0:
 		tick = ctx.world.tick
-	var parts := contributions(quantity, pos)
 	var value := 0.0
-	if parts.is_empty():
-		value = ctx.content.get_def(quantity).get("default", 0.0)
-	for entry in parts:
+	var rest := 1.0
+	for entry in contributions(quantity, pos):
 		value += entry[1] * entry[0].value_at(ctx, pos, tick)
+		rest -= entry[1]
+	if rest > 0.000001:
+		value += rest * float(ctx.content.get_def(quantity).get("default", 0.0))
 	if include_add:
 		for layer: FieldLayer in _layers.get(quantity, []):
 			if layer.mode == FieldLayer.Mode.ADD and layer.covers(pos):
@@ -101,7 +104,7 @@ func sample(ctx: SimContext, quantity: String, pos: Vector3, tick: int = -1, inc
 
 
 ## Request: add to a quantity here, split between the layers by their share.
-## A negative amount is a take.
+## A negative amount is a take. The default's share goes nowhere.
 func add(ctx: SimContext, quantity: String, pos: Vector3, amount: float) -> void:
 	if amount < 0.0:
 		take(ctx, quantity, pos, -amount)
@@ -123,7 +126,8 @@ func take(ctx: SimContext, quantity: String, pos: Vector3, amount: float, reques
 				_taken_from[requester].append(layer)
 
 
-## What a requester received from its takes at the last resolution.
+## What a requester received from its takes, at the most recent resolution
+## that included one of its takes.
 func granted(requester: int) -> float:
 	var total := 0.0
 	for layer: FieldLayer in _last_taken_from.get(requester, []):
@@ -133,10 +137,15 @@ func granted(requester: int) -> float:
 
 ## Called by SimContext after owners resolved their requests.
 func after_resolution() -> void:
-	if _taken_from.is_empty():
-		return
-	_last_taken_from = _taken_from
+	for requester: int in _taken_from:
+		_last_taken_from[requester] = _taken_from[requester]
 	_taken_from = {}
+
+
+## Drops what's remembered about a requester (it was removed).
+func forget(requester: int) -> void:
+	_last_taken_from.erase(requester)
+	_taken_from.erase(requester)
 
 
 static func _is_below(a: FieldLayer, b: FieldLayer) -> bool:

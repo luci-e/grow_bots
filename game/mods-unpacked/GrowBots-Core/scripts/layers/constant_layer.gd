@@ -3,6 +3,10 @@ extends FieldLayer
 ## heater's warmth (add). "value" comes from the definition; the owner can change it.
 ## `radius` > 0 narrows the shape to a sphere around the bounds' centre.
 
+static func settings() -> Dictionary:
+	return {"value": {"kind": "number", "optional": true}}
+
+
 var value := 0.0
 var radius := 0.0
 

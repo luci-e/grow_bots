@@ -4,12 +4,26 @@
 	"name": "Crop B",
 	"metabolism": "oxygen_photosynthesis",
 	"ranges": {
-		"core:soil_moisture": [50, 80],
-		"core:air_temperature": [20, 35],
-		"core:daylight": [10, 50]
+		"core:soil_moisture": [
+			50,
+			80
+		],
+		"core:air_temperature": [
+			20,
+			35
+		],
+		"core:daylight": [
+			10,
+			50
+		]
 	},
 	"growth_days": 3,
 	"consumes": {
 		"core:soil_moisture": 8
-	}
+	},
+	"size_m": [
+		0.75,
+		0.5,
+		0.75
+	]
 }

@@ -18,7 +18,9 @@ extends RefCounted
 ##   ref_list   an array of such IDs
 ##   map        a dict whose keys are IDs of type "ref" and whose values match "values"
 ##              (another field spec), e.g. crop ranges keyed by quantity
-## Options: "optional": true, "min": n (inclusive), "min_exclusive": n.
+##   vector3    [x, y, z], three numbers
+## Options: "optional": true, "min": n (inclusive), "min_exclusive": n,
+##   "one_of": [allowed values].
 ## Fields not in the schema are allowed and kept, for mods' own scripts.
 
 const ID_PATTERN := "^[a-z0-9_]+:[a-z0-9_]+$"
@@ -39,6 +41,8 @@ const BUILTIN_SCHEMAS: Dictionary = {
 	"trait": {
 		"required": {"kind": "array", "optional": true},
 		"optional": {"kind": "array", "optional": true},
+		## Extra JSON fields object types with this trait may set, e.g. "harvest_count".
+		"settings": {"kind": "dict", "optional": true},
 	},
 	## Something that can be measured somewhere: soil moisture, air temperature, ...
 	## Its value at a place comes from field layers (see FieldIndex).
@@ -228,8 +232,13 @@ func check_value(field: String, value: Variant, spec: Dictionary) -> PackedStrin
 				for key: Variant in value:
 					out.append_array(_check_ref(field, key, spec.get("ref", "")))
 					out.append_array(check_value("%s.%s" % [field, key], value[key], spec.get("values", {})))
+		"vector3":
+			if not value is Array or value.size() != 3 or not value.all(_is_number):
+				out.append("'%s' must be [x, y, z]" % field)
 		var unknown:
 			out.append("'%s' has unknown kind %s in its schema" % [field, str(unknown)])
+	if out.is_empty() and spec.has("one_of") and not spec.one_of.has(value):
+		out.append("'%s' must be one of %s" % [field, ", ".join(spec.one_of.map(func(v: Variant) -> String: return str(v)))])
 	return out
 
 

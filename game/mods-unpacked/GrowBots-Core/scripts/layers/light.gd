@@ -8,6 +8,10 @@ const SUNRISE_HOUR := 6.0
 const SUNSET_HOUR := 18.0
 
 
+static func settings() -> Dictionary:
+	return {"daily_peak": {"kind": "bool", "optional": true}}
+
+
 func value_at(ctx: SimContext, _pos: Vector3, tick: int) -> float:
 	var peak: float = surface(ctx).planet.get("peak_light_klux", 0.0)
 	if definition.get("daily_peak", false):

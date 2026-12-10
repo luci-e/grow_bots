@@ -17,7 +17,7 @@ This document describes how the game is built. For what the game *is*, see `grow
 | Networking | Server-authoritative, Godot high-level multiplayer (ENet). **All servers are self-hosted** (Minecraft style): started from the game by a player, or run headless on any machine. We run no official servers |
 | Terrain | Our own data model is the truth; Voxel Tools only builds meshes and collision from it (to confirm, §12.9) |
 | Navigation | Godot's NavigationServer, baked at runtime per chunk, one navigation map per locomotion type |
-| Physics | Jolt (already set in the project) |
+| Physics | Jolt (already set in the project). **Physics is the authority on space:** the simulation asks it where things are (§5.8); tests use real Jolt in a private, never-stepped space |
 | Soil data | Our own sparse structure, near the surface, only in farmable areas, interpolated. Each soil property is a **quantity** declared by `core`, provided by field layers (§5.4, §7) |
 | Simulation | Engine knows no game nouns; mods declare content types, object types, traits and actions. 4 Hz tick; objects change only their own state, shared state through requests resolved by its owner (§5) |
 | Tests | GUT 9.7.1, headless |
@@ -85,7 +85,7 @@ mods-unpacked/GrowBots-Core/
 ### 4.3 IDs and validation
 - Every definition has a **namespaced ID**: `core:ember_vine`, `core:frame_m_hauler`, `mymod:glow_melon`.
 - Every JSON file is **validated** on load against its type's schema (required fields, types, references to other IDs exist). Errors name the mod, file and field. A broken mod is reported, not a crash.
-- **Schema field kinds:** `string`, `number`, `bool`, `dict`, `array`, `color`, `range` (`[min, max]`), `range_set` (a dict of ranges), `ref` / `ref_list` (IDs of definitions of a given type), `map` (keys are IDs of a given type, values follow another spec: e.g. crop ranges keyed by quantity); options `optional`, `min`, `min_exclusive`. The same kinds check action parameters.
+- **Schema field kinds:** `string`, `number`, `bool`, `dict`, `array`, `color`, `range` (`[min, max]`), `range_set` (a dict of ranges), `vector3` (`[x, y, z]`), `ref` / `ref_list` (IDs of definitions of a given type), `map` (keys are IDs of a given type, values follow another spec: e.g. crop ranges keyed by quantity); options `optional`, `min`, `min_exclusive`, `one_of`. The same kinds check action parameters and object-type settings.
 - A mod can only create IDs in its own namespace. Reusing an existing ID from any namespace **overrides** it (the whole definition is replaced).
 - Manual pages reference their definition by ID, so a modded plant brings its own manual entry.
  
@@ -141,7 +141,7 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 |---|---|---|
 | **Content type** | A kind of definition and its schema: crop species, planets, soil materials | `"type": "content_type"` + `schema` |
 | **Quantity** | Something measurable over space: soil moisture, air temperature | `"type": "quantity"` + name, unit, default |
-| **Object type** | Things in the world with an ID: a crop, a crate, the planet surface, and field layers (§5.4) | `"type": "object_type"` + `script` (extends `SimObject`) |
+| **Object type** | Things in the world with an ID: a crop, a crate, the planet surface, and field layers (§5.4) | `"type": "object_type"` + `script` (extends `SimObject`); optional `shape`; other fields only if declared as settings |
 | **Trait** | What an object *affords*: a contract listing the hooks it must (and may) provide | `"type": "trait"` + `required` / `optional` hook names; object types list their `traits` |
 | **Action** | A verb: plant, water, harvest. Exists on its own, with a default procedure | `"type": "action"` + `script` (extends `Action`) + `target` + `params` |
 | **Hook** | A method an object (or definition script) provides, called by a verb's procedure to fill in or change a step | `harvest_problem`, `harvest_yield`, `after_harvest`; a species' `on_harvest` |
@@ -149,6 +149,7 @@ The engine knows **no game nouns**: no crops, no soil, no water. It provides a f
 
 - **Verbs, affordances, details.** A verb (action) exists on its own: name, icon, network message, rules, and the *default* way it happens. An object is subject to it by having a trait. The object fills in only the steps where it differs, through hooks, and most objects answer with data. So `core:harvest` is written once; an ordinary crop has no harvest code of its own; a mushroom log that isn't a crop at all can still be harvested (and stays in the world afterwards). A mod can also add a new verb to things it didn't make, by targeting an existing trait.
 - **Traits are checked at startup:** an object type missing a required hook is reported, naming its mod.
+- **Settings are checked at startup too.** An object type's JSON may only contain fields its script declares (`static func settings()`, each script only its own; base scripts' are added) or its traits declare (`"settings"` in the trait). So `"mode": "blnd"` or a misspelt `"blnd_m"` is an error naming the mod, not a silent default.
 - **Inheritance:** an object type whose script extends another's inherits its traits and matches `object:<that type>` targets.
 - **No singletons, no lookups by name.** A world starts empty; whoever sets it up (a scenario, a test, the server) creates its objects, e.g. a `core:planet_surface` that lands on a planet. Code asks for *what* it needs (a quantity at a position), or follows an ID it was given (a layer asks its owner), never for a specific object by type. The engine knows no planet, clock or day.
 - Objects refer to each other **by ID, never by holding them**. Saving, networking and mod scripts all need IDs anyway.
@@ -206,17 +207,15 @@ A **field** is a quantity spread over space: soil moisture, air temperature, lig
 | **Blend** | Like replace, but my edges fade into what's below over `blend_m` | greenhouse climate near the walls, a biome border |
 | **Add** | I adjust whatever the stack below gives (negative allowed) | heater, lamp, shade cloth, rain |
 
-1. Replace and blend layers covering the position **stack by size, smallest on top** (more local = more deliberate). The bottom one counts fully; each one above mixes in with its weight (replace: 1, hiding everything below; blend: fading at its edges).
-2. Add layers are added on top, so their order never matters.
-3. Nothing covering it: the quantity's default.
-
-*Known bug:* the default doesn't take part in blending. A blend layer with nothing below it counts fully, so its edge is hard (the gravity well, which is alone on `core:time_rate`). Fix: treat the default as the bottom layer (see `TODO.md`).
+1. The quantity's **default is the bottom** of every stack (what you get where nothing provides it).
+2. Replace and blend layers covering the position **stack by size, smallest on top** (more local = more deliberate). Each mixes in with its weight (replace: 1, hiding everything below; blend: fading at its edges into what's below, the default included, so a lone gravity well still has a soft edge).
+3. Add layers are added on top, so their order never matters.
 
 So a planter straddling the farm zone's edge simply keeps its own soil inside its shape; it doesn't care where the zone ends.
 
 - **`exclusive`:** "this space is mine". No other replace/blend layer of the same quantity may overlap it, **except the ones it sits on** (those that fully enclose it). Two greenhouses can't intersect, nor can a smaller climate layer go inside one, but a greenhouse can stand on open ground, and a zone can be drawn around it. Placement checks `fields.conflicts()` first and refuses with a clear reason; touching edges don't overlap.
 - **Same-size overlaps** (neither exclusive) are resolved deterministically (the newer on top) with a warning naming both layers: we can't foresee every mod, so conflicts are made visible rather than impossible.
-- **Requests follow contribution:** an add or take at a position is split between the replace/blend layers by their share of the value there (100 % to a planter inside its shape; 70/30 at a blended edge). Add layers receive no requests: you can't drink from a heater. What you read is what you change.
+- **Requests follow contribution:** an add or take at a position is split between the replace/blend layers by their share of the value there (100 % to a planter inside its shape; 70/30 at a blended edge). Add layers receive no requests: you can't drink from a heater, and the default's share goes nowhere. What you read is what you change.
 - **Handover:** a new stored layer starts from the value of the layers it covers (a planter starts with the ground's moisture), or from its `"initial"` value where nothing was there.
 - **Time:** formula layers answer for any tick (forecasts); stored layers only know the present. No history is kept; logging values over time could be a feature later.
 - **Mods add quantities freely:** crops sample whatever their species lists in `ranges`, so a mod's `mymod:salinity` plus a layer providing it is enough for any crop that mentions it to care.
@@ -257,6 +256,17 @@ Things that move with physics are split in two:
 - an **object** (`RobotState`, `CreatureState`) for everything else, ticking at 4 Hz
 
 The node records movement ("moved 2 m"); on its next tick the object charges the energy cost from total weight and locomotion. A robot's **controller** (player input or helper logic) decides what it does by sending commands. Same robot, different brain.
+
+### 5.8 Space: physics is the authority
+**Where things are is the physics engine's business, not the simulation's.** A simulation without physics would be a stub, so the sim depends on physics (Jolt through `PhysicsServer3D`) and exposes pass-through queries for convenience. Verified by a spike: headless, no nodes, results immediately after creating, moving or removing a body, without a physics step; ~0.5 µs per point query, ~3 µs per radius query.
+
+- **Placing:** `ctx.place(obj, position, shape)` gives an object a static body. Shapes are `{"box": [x, y, z]}` or `{"sphere": r}` (from the object type's `"shape"` or given when placing), standing on the position (bottom at the position, centred in x/z). Objects without a place (the planet surface, an order board) have no body.
+- **Asking:** `objects_at(point)`, `objects_in(box)`, `objects_near(point, radius)`, `overlapping(shape, position)`, each with an optional **filter**: a trait or an object type (subtypes included). Results are sorted by ID. Touching isn't overlapping.
+- **Moving:** `ctx.move(obj, position)` is a request, applied at the end of the tick, so during a tick everyone sees where things were when it started (§5.2).
+- **Removing** an object frees its body (and its owned objects' bodies).
+- **Each simulation has its own private space** unless the game passes the world's, so tests run on real Jolt without stepping and never see each other. *Requires* `physics/3d/run_on_separate_thread = false`.
+- **Precision:** the sim's rules use simple shapes (biology is fuzzy). Exact shapes (a model's collision shape) can be added as another shape kind when placement against terrain needs them; the sim still only gets "fits" or "doesn't, because of X".
+- **Field layers are not in physics:** they're data, not things, and sampled very often; they stay in `FieldIndex`.
 
 ---
 
@@ -382,7 +392,7 @@ grow_bots/
       game.gd             autoload "Game": builds the content registry at startup
       main.tscn/.gd       placeholder main scene
       registry/           content registry and validation, Mod Loader bridge
-      sim/                simulation framework (§5): SimCore, WorldState, SimObject, FieldLayer, FieldIndex, Action, Command
+      sim/                simulation framework (§5): SimCore, WorldState, SimObject, SimSpace, FieldLayer, FieldIndex, Action, Command
       terrain/            (planned) terrain model, edit operations, Voxel Tools adapter (§6)
       nav/                (planned) navigation baking (§8)
       net/                (planned) networking (§9)
@@ -412,7 +422,7 @@ grow_bots/
 
 The first code is the **simulation alone**: headless, no physics, no robots, no 3D. Commands act directly on world objects. Robots come later as one more source of the same commands. The terrain sits behind its interface (§6.3), so a flat stand-in is enough for now; Voxel Tools comes later (§12.9).
 
-**Status:** ✅ mods, registry, simulation framework (§5) with fields and layers, planet time and local time rate, temperature and light, soil moisture, farm zones, planters, greenhouses, heaters, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
+**Status:** ✅ mods, registry, simulation framework (§5) with fields and layers, space through physics (§5.8), checked object settings, planet time and local time rate, temperature and light, soil moisture, farm zones, planters, greenhouses, heaters, crops, crates, and the plant / water / harvest actions, with tests. ⏳ soil material and temperature, orders, saving, scenarios, the runner, the debug viewer.
 
 **Goal:** load `core` through Godot Mod Loader, set up a plot from a scenario, plant, water, let crops grow over in-game days, harvest into crates, deliver to an order, get it rated, save and load. All of it driven by tests and a command-line runner.
 
@@ -452,7 +462,7 @@ The first code is the **simulation alone**: headless, no physics, no robots, no 
 - **Growth** per tick = fitness × (local days per tick) ÷ `growth_days` (§5.2). Stages: **seed → sprout → growing → mature**, at fixed points of progress.
 - **Quality** = running average of fitness while growing.
 - **Health** drops while fitness is near 0 and recovers otherwise. At 0 the crop **withers**. Slow and clearly signposted, never a surprise.
-- Crops must be at least **0.75 m** apart (`core:plant`), so neighbours often share soil points and compete through fair takes.
+- **Crops take up space:** a crop's body is a box of its species' `size_m` (crop A and B: 0.75 × 0.5 × 0.75 m). Planting refuses a spot where it would overlap anything placed (another crop or crop subtype, a heater); touching is fine. Neighbours often share soil points and compete through fair takes. *Later:* a plant taxonomy (strata such as ground cover, shrub, canopy; bounds that grow; trees shading through light layers).
 - Mod hook: `on_harvest` (and the crop's `behavior` script, if any).
 - ✅ *Done as `core:crop_plant`, which is `core:harvestable`.* Falloff outside a range: linear to 0 over half the range's width (at least 1 unit), so narrow-range crops are also less tolerant. Suffering below fitness 0.25; a full day of fitness 0 kills. Crops take what their species `consumes` per day (crop A: 5 %/day of moisture); `ranges` and `consumes` are keyed by quantity. The species' `behavior` script can define `static func on_harvest(ctx, crop, result)`.
 
@@ -499,10 +509,9 @@ In rough order, each building on the previous one:
 - Per-chunk layer index and packed grid storage, once maps get large (§5.4).
 - Placing things (planters, greenhouses) is a method on the object for now; it should become actions with the placement checks in `validate()`.
 - Hook script for crop species: currently a `static func` in a `behavior` script; may become an object-type subclass instead.
-- **Extensibility gaps** (meta review, see `TODO.md`): objects have no generic position, so "what's near" can't be asked; quantities are numbers only (no vectors such as wind, no categories such as soil type); moving stuff between owners (flow) needs the take-now, add-granted-next-tick pattern to conserve amounts.
-- **Physical space vs field exclusivity:** two greenhouses can't overlap only because their temperature layers are exclusive. "Two things can't occupy the same spot" belongs to space (physics or the voxel grid), not to fields; until then, anything without an exclusive layer (planters) can overlap.
+- **Extensibility gaps** (meta review, see `TODO.md`): quantities are numbers only (no vectors such as wind, no categories such as soil type); moving stuff between owners (flow) needs the take-now, add-granted-next-tick pattern to conserve amounts.
+- **Physical space vs field exclusivity:** two greenhouses can't overlap only because their temperature layers are exclusive. "Two things can't occupy the same spot" now has a home (§5.8): greenhouses, planters and farm zones should get bodies, with rules for what blocks what (a crop stands *inside* a planter; a planter may not cut through a greenhouse wall). Then `exclusive` stays only for "this quantity can't be shared".
 - **Requests into layers that store nothing are lost:** a take or add is split by share, and the part going to a formula or constant layer vanishes. Should only storing layers receive requests, with shares recomputed among them?
 - **Saving vs handover:** re-attaching a stored layer on load would reset it to the values below. Loading needs a restore path that skips the handover (§12.8).
-- **Object-type settings are not validated:** content types have schemas, object types (layers, heaters) don't, so `"mode": "blnd"` silently becomes replace.
 - **Two kinds of day** (§5.2): `growth_days` counts local days, order deadlines count planet days. The UI must say which one it means ("matures in about 2 days at current conditions").
 - Per-tick cost: every crop and moisture point samples `core:time_rate` and `core:day_length` each tick. Fine at test sizes; cache per chunk if it shows up in profiles.

@@ -19,12 +19,23 @@ extends SimObject
 
 enum Mode { REPLACE, BLEND, ADD }
 
+const MODES: Array[String] = ["replace", "blend", "add"]
+
 var quantity: String = ""
 var mode: Mode = Mode.REPLACE
 ## The region, used for overlaps and stacking. covers() can narrow the exact shape.
 var bounds := AABB()
 var blend_m := 0.0
 var exclusive := false
+
+
+static func settings() -> Dictionary:
+	return {
+		"quantity": {"kind": "ref", "ref": "quantity"},
+		"mode": {"kind": "string", "one_of": MODES, "optional": true},
+		"blend_m": {"kind": "number", "min": 0, "optional": true},
+		"exclusive": {"kind": "bool", "optional": true},
+	}
 
 
 func on_created(_ctx: SimContext) -> void:

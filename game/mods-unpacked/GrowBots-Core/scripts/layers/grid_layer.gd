@@ -9,6 +9,14 @@ extends FieldLayer
 ## On attach it starts from the value of the layers below (handover), or from
 ## the definition's "initial" if nothing was there.
 
+static func settings() -> Dictionary:
+	return {
+		"spacing_m": {"kind": "number", "min_exclusive": 0, "optional": true},
+		## Starting value where no layer was below.
+		"initial": {"kind": "number", "optional": true},
+	}
+
+
 var spacing_m := 1.0
 var min_value := -INF
 var max_value := INF
@@ -111,9 +119,11 @@ func resolve_requests(_ctx: SimContext) -> void:
 			ratio = maxf(available - min_value, 0.0) / wanted
 		share[i] = ratio
 		_values[i] = clampf(available - wanted * ratio, min_value, max_value)
-	_grants.clear()
+	# Only the requesters in this batch get a new answer; others keep theirs.
+	var fresh: Dictionary[int, float] = {}
 	for taker in _takers:
-		_grants[taker[1]] = _grants.get(taker[1], 0.0) + taker[2] * share[taker[0]]
+		fresh[taker[1]] = fresh.get(taker[1], 0.0) + taker[2] * share[taker[0]]
+	_grants.merge(fresh, true)
 	_adds.clear()
 	_take_totals.clear()
 	_takers.clear()

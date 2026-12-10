@@ -1,6 +1,18 @@
 {
 	"id": "core:harvestable",
 	"type": "trait",
-	"required": ["harvest_problem"],
-	"optional": ["harvest_yield", "after_harvest"]
+	"required": [
+		"harvest_problem"
+	],
+	"optional": [
+		"harvest_yield",
+		"after_harvest"
+	],
+	"settings": {
+		"harvest_count": {
+			"kind": "number",
+			"min": 0,
+			"optional": true
+		}
+	}
 }

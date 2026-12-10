@@ -7,6 +7,10 @@ const ConstantLayer := preload("../layers/constant_layer.gd")
 var time_layer: int = 0
 
 
+static func settings() -> Dictionary:
+	return {"radius_m": {"kind": "number", "min_exclusive": 0, "optional": true}}
+
+
 func place(ctx: SimContext, center: Vector3) -> String:
 	var radius: float = definition.get("radius_m", 3.0)
 	var layer: ConstantLayer = ctx.create("core:time_dilation_layer", id)

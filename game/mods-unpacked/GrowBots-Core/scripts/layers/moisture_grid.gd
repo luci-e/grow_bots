@@ -6,6 +6,13 @@ extends "grid_layer.gd"
 const LocalTime := preload("../local_time.gd")
 
 
+static func settings() -> Dictionary:
+	return {
+		"evaporation_pct_per_day": {"kind": "number", "min": 0, "optional": true},
+		"evaporation_change_per_c": {"kind": "number", "optional": true},
+	}
+
+
 func on_sim_tick(ctx: SimContext) -> void:
 	var per_day: float = definition.get("evaporation_pct_per_day", 0.0)
 	var change_per_c: float = definition.get("evaporation_change_per_c", 0.0)

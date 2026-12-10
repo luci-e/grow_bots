@@ -35,6 +35,10 @@
 		"behavior": {
 			"kind": "string",
 			"optional": true
+		},
+		"size_m": {
+			"kind": "vector3",
+			"optional": true
 		}
 	}
 }

@@ -61,6 +61,13 @@ func test_blend_fades_into_what_is_below_at_its_edges() -> void:
 	assert_almost_eq(_at(30, 30), 0.0, 0.0001, "outside")
 
 
+func test_blend_with_nothing_below_fades_into_the_default() -> void:
+	_layer(10, _box(10, 10, 10), FieldLayer.Mode.BLEND, 2.0)
+	assert_almost_eq(_at(15, 15), 10.0, 0.0001)
+	assert_almost_eq(_at(11, 15), 8.5, 0.0001, "half way to the default 7")
+	assert_almost_eq(_at(30, 30), 7.0, 0.0001)
+
+
 func test_add_layers_apply_on_top_and_ignore_order() -> void:
 	_layer(20, _box(0, 0, 10))
 	_layer(5, _box(0, 0, 4), FieldLayer.Mode.ADD)

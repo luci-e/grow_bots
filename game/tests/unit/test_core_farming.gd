@@ -72,6 +72,7 @@ func test_crops_grow_slower_in_a_gravity_well_but_see_the_same_sun() -> void:
 	var sample := func(q: String, pos: Vector3) -> float: return core.ctx.fields.sample(core.ctx, q, pos)
 	assert_eq(sample.call("core:time_rate", Vector3(5, 0, 5)), 0.5)
 	assert_eq(sample.call("core:time_rate", Vector3(1, 0, 1)), 1.0)
+	assert_almost_eq(sample.call("core:time_rate", Vector3(2.5, 0, 5)), 0.75, 0.0001, "the edge fades into normal time")
 	core.run_ticks(_day(core) / 2)
 	assert_eq(sample.call("core:light", Vector3(5, 0, 5)), sample.call("core:light", Vector3(1, 0, 1)))
 	assert_gt(normal.progress, 0.0)
@@ -253,3 +254,20 @@ func test_species_hook_can_change_the_harvest() -> void:
 	core.submit(Command.make("core:harvest", crop.id))
 	assert_eq(_of_type("command_rejected"), [] as Array[Dictionary])
 	assert_eq(_of_type("harvested").map(func(e: Dictionary) -> int: return e.item.count), [2])
+
+
+func test_crops_take_up_space() -> void:
+	var core := _core(_with_hooks_mod())
+	_plant(core, Vector3(2, 0, 2))
+	var vine: SimObject = core.ctx.create("hooks:vine")
+	assert_eq(core.ctx.place(vine, Vector3(5, 0, 5), {"box": [1, 2, 1]}), "")
+	var heater: SimObject = core.ctx.create("core:heater")
+	assert_eq(heater.place(core.ctx, Vector3(2, 0, 5)), "")
+	for pos in [Vector3(2.5, 0, 2), Vector3(5.2, 0, 5.2), Vector3(2.3, 0, 5)]:
+		core.submit(Command.make("core:plant", pos, {"species": "core:crop_a"}))
+	var touching := _plant(core, Vector3(2.75, 0, 2))
+	var reasons := _of_type("command_rejected").map(func(e: Dictionary) -> String: return e.reason)
+	assert_eq(reasons, ["something is already growing there", "something is already growing there",
+		"blocked by core:heater"], "a crop, a crop subtype, a heater")
+	assert_eq(touching.position, Vector3(2.75, 0, 2), "touching boxes are fine")
+	assert_eq(core.ctx.objects_near(Vector3(2, 0, 2), 1.0, "core:harvestable").size(), 2)

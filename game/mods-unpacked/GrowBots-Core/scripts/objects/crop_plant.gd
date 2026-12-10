@@ -19,6 +19,8 @@ extends SimObject
 
 const LocalTime := preload("../local_time.gd")
 
+## Size of a crop's box when its species has no "size_m".
+const DEFAULT_SIZE_M := Vector3(0.75, 0.5, 0.75)
 ## Progress at which each stage starts.
 const STAGES: Array[Array] = [["seed", 0.0], ["sprout", 0.1], ["growing", 0.4], ["mature", 1.0]]
 ## Below this fitness the crop is suffering and loses health.
@@ -28,7 +30,6 @@ const HEALTH_LOSS_PER_DAY := 1.0
 const HEALTH_GAIN_PER_DAY := 0.5
 
 var species_id: String = ""
-var position := Vector3.ZERO
 ## 0 to 1; mature at 1.
 var progress := 0.0
 var stage := "seed"
@@ -107,6 +108,12 @@ func harvest_yield(ctx: SimContext) -> Dictionary:
 
 ## 1 inside [min, max]; outside, falls off linearly to 0 over half the range's
 ## width (at least 1 unit), so a crop with a narrow range is also less tolerant.
+## The box a crop of this species takes up (x, y, z in metres).
+static func size_of(species: Dictionary) -> Vector3:
+	var s: Variant = species.get("size_m")
+	return Vector3(s[0], s[1], s[2]) if s is Array and s.size() == 3 else DEFAULT_SIZE_M
+
+
 static func condition_fitness(value: float, range_minmax: Array) -> float:
 	var low: float = range_minmax[0]
 	var high: float = range_minmax[1]

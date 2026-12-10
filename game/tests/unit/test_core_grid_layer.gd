@@ -40,6 +40,19 @@ func test_takes_are_shared_fairly_and_never_go_below_zero() -> void:
 	assert_almost_eq(ctx.fields.granted(102), 10.0, 0.0001, "one third of 30")
 
 
+func test_granted_is_kept_until_the_requester_takes_again() -> void:
+	ctx.fields.take(ctx, "core:soil_moisture", AT, 5.0, 101)
+	ctx.resolve_requests()
+	ctx.fields.take(ctx, "core:soil_moisture", AT, 3.0, 102)
+	ctx.resolve_requests()
+	ctx.resolve_requests()
+	assert_almost_eq(ctx.fields.granted(101), 5.0, 0.0001, "others' takes don't overwrite it")
+	assert_almost_eq(ctx.fields.granted(102), 3.0, 0.0001)
+	ctx.fields.take(ctx, "core:soil_moisture", AT, 1.0, 101)
+	ctx.resolve_requests()
+	assert_almost_eq(ctx.fields.granted(101), 1.0, 0.0001)
+
+
 func test_additions_this_tick_are_available_to_takes() -> void:
 	ctx.fields.add(ctx, "core:soil_moisture", AT, 10.0)
 	ctx.fields.take(ctx, "core:soil_moisture", AT, 40.0, 101)

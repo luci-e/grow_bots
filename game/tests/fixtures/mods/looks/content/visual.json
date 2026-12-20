@@ -1,0 +1,9 @@
+{
+	"id": "looks:visual",
+	"type": "content_type",
+	"presentation": true,
+	"schema": {
+		"for": {"kind": "ref_any"},
+		"scene": {"kind": "string"}
+	}
+}

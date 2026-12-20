@@ -73,9 +73,11 @@ mods-unpacked/GrowBots-Core/
   content/                 JSON definitions, one file each, one folder per type (folders are for humans)
     types/  objects/  actions/  crops/  planets/  soil_materials/  ...
   scripts/                 GDScript: object types, actions, behaviors (hooks)
+  data/                    heavy gameplay files entries point at: heightmaps, collision hulls
   assets/                  models, textures, sounds, manual illustrations
   manual/                  manual page text
 ```
+The folders are conventions: what matters is each entry's type (§4.6). A mod can ship only some of them, e.g. `GrowBots-CoreVisuals` with `content/` (visual entries) and `assets/`.
 - **Data** (JSON): definitions, each with a `type`. The engine knows five types (`content_type`, `quantity`, `object_type`, `trait`, `action`); every other type, e.g. `core:crop`, is a `content_type` a mod declares with its **schema**. Extra fields are kept, for the mod's own scripts.
 - **Scripts** (GDScript): object types, actions and behaviors. A definition points to its script with a path relative to the mod folder (`"script": "scripts/objects/crop_plant.gd"`) or a `res://` path. A mod brings all its own code: `core`'s scripts live in its own folder, not in the engine.
 - A mod can be **data only**, **scripts only**, or both.
@@ -105,7 +107,7 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
 - **Scripts can do anything** GDScript can, including reading and writing files. That's normal for modding (Minecraft, RimWorld, Factorio all run mod code), but:
   - the game shows clearly which mods contain scripts, and asks before enabling them the first time
   - joining a game **never downloads and runs scripts automatically**. Players must already have the same mods installed (or explicitly accept a download).
-- **All players need the same mods and versions.** The host checks this when someone joins.
+- **All players need the same game:** the same gameplay mods and versions (§4.6). Presentation-only mods (visuals, sounds, translations) are each player's choice. The host checks the gameplay fingerprint when someone joins.
 - Simulation scripts **run on the host only** (host-authoritative), so they don't need to be deterministic.
 - **Joining with different mods:** the server sends its **mod list**. For each mod the player is missing or has in a different version, the game shows the mod's self-description and where to get it, and the player chooses. Optionally the server can offer the mod files directly, but only after the player explicitly accepts.
 - **Each mod describes itself** in its `manifest.json`: required name, namespace, version, description, link and dependencies; optional authors, tags, longer description.
@@ -129,6 +131,22 @@ The engine exposes a documented, versioned **mod API** to scripts (query the wor
 }
 ```
 Planned later: `"elements": {"N": "likes", "Na": "avoids"}`, `"processing": ["core:washer"]`.
+
+### 4.6 Gameplay and presentation
+Mods are the only kind of package. A mod that only has visuals is still a mod, so big assets can be a separate download (`GrowBots-CoreVisuals`, an HD or low-detail variant, a fan retexture) without making versions of the mod that uses them. The same goes for a mod that only adds scenarios or orders.
+
+**The rule:** *if two players had different versions of it, would they disagree about the world?* Then it's **gameplay** and everyone must have the same. Otherwise it's **presentation** and each player chooses.
+
+- **Decided per type.** A `content_type` with `"presentation": true` makes all its entries presentation: optional, never read by the simulation, never compared with the server. Everything else is gameplay, including the five built-in types. An entry can't be half of each: a crop's display name will move to a text type.
+- **Two kinds of link, both by ID:**
+  - *is a*: the `type` field. `ids_of_type("core:crop")` finds every crop from every mod. Visuals, maps, orders and scenarios are just more types; the engine needs nothing new per kind.
+  - *provides for*: a presentation entry's `for` field (kind `ref_any`: an ID of any definition). `providers_of("core:crop_a", "core:visual")` lists who provides a visual for crop A; `provider_of` picks one: **the last loaded wins**, like overrides. Alternative packs (low detail, HD) are enabled one at a time.
+- **Missing presentation is a warning, never an error:** presentation shows a placeholder (a box the size of the collider). The headless server and the tests run with no assets at all.
+- **Colliders are gameplay.** They stay in the mod's entries (`"shape"`, a crop's `size_m`); complex shapes become files in `data/`. A collider "built from the mesh" is made by an editor tool at authoring time and saved into the mod, never computed at load time. The client warns when a mesh is far off its collider.
+- **Gameplay fingerprint:** a hash of every gameplay entry, the files they point at and every mod's scripts. A mod with scripts always counts as gameplay, even if it only has presentation entries (scripts can do anything). A joining client must match the server's fingerprint; otherwise the join is refused with what differs (§4.5).
+- **Presentation reads the simulation, never changes it:** a `Visuals` node follows simulation events and asks the registry for each object's visual (a crop by its species).
+
+*Built:* the `presentation` flag, `ref_any`, `providers_of` / `provider_of`, the fingerprint, `core:visual`. *Not yet:* the `Visuals` node (with the demo); reloading (a new registry is built and checked, then swapped: presentation any time, gameplay only in single player or dev, scripts never); maps, orders and scenarios as types; packs declaring which versions of a mod they're for.
  
 ---
 

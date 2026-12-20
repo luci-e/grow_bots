@@ -67,3 +67,42 @@ func test_references_must_exist() -> void:
 		"ranges": {"moisture_pct": [1, 2]}, "growth_days": 1, "soil": "base:missing"}, "base", "", "test")
 	assert_false(content.finish())
 	assert_string_contains("\n".join(content.errors), "base:missing, which doesn't exist")
+
+
+# --- Gameplay and presentation (ARCHITECTURE.md §4.6) ---
+
+func test_presentation_types_and_their_entries_are_presentation() -> void:
+	var content := _load(["base", "looks"])
+	assert_eq(content.errors, PackedStringArray())
+	assert_true(content.is_presentation("looks:visual"), "a presentation type")
+	assert_true(content.is_presentation("looks:bean_visual"), "an entry of one")
+	assert_false(content.is_presentation("base:bean"))
+	assert_false(content.is_presentation("base:crop"), "an ordinary content type")
+	assert_true(Game.content.is_presentation("core:visual"))
+
+
+func test_the_last_loaded_provider_wins() -> void:
+	var content := _load(["base", "looks", "looks_hd"])
+	assert_eq(content.errors, PackedStringArray())
+	assert_eq(content.providers_of("base:bean", "looks:visual"), ["looks:bean_visual", "looks_hd:bean_visual"] as Array[String])
+	assert_eq(content.provider_of("base:bean", "looks:visual"), "looks_hd:bean_visual")
+	assert_eq(content.provider_of("base:dirt", "looks:visual"), "", "nothing provides a visual for dirt")
+
+
+func test_providing_for_something_that_doesnt_exist_is_reported() -> void:
+	var content := _load(["base", "looks", "looks_broken"])
+	assert_eq(content.errors.size(), 1)
+	assert_string_contains(content.errors[0], "base:ghost")
+
+
+func test_presentation_only_mods_dont_change_the_game() -> void:
+	var plain := _load(["base"]).gameplay_fingerprint()
+	assert_eq(_load(["base"]).gameplay_fingerprint(), plain, "same mods, same fingerprint")
+	assert_eq(_load(["base", "looks"]).gameplay_fingerprint(), plain, "a visuals mod")
+	assert_eq(_load(["base", "looks", "looks_hd"]).gameplay_fingerprint(), plain, "two visuals mods")
+
+
+func test_gameplay_mods_and_code_change_the_game() -> void:
+	var plain := _load(["base"]).gameplay_fingerprint()
+	assert_ne(_load(["base", "addon"]).gameplay_fingerprint(), plain, "a mod that changes a crop")
+	assert_ne(_load(["base", "looks", "looks_scripted"]).gameplay_fingerprint(), plain, "a visuals mod with scripts")

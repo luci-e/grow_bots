@@ -9,6 +9,7 @@ Roughly in order within each section.
 - [x] Crop spacing: crops are boxes in physics; subtypes and other things (heaters) block planting.
 - [x] Object-type settings are declared by scripts and traits and checked at startup.
 - [x] What's near: space through physics (§5.8): `objects_at / in / near`, `overlapping`, filters by trait or type.
+- [x] Gameplay and presentation (§4.6): `presentation` types, `providers_of` / `provider_of`, `ref_any`, gameplay fingerprint, `core:visual`.
 
 ## Engine gaps (from the meta review)
 - [ ] **Quantity kinds:** `number` (now), `vector` (wind, water flow; replace/blend/add all work, blend = lerp), `category` (soil type, biome; replace only, no blend or add). `sample()` returns the quantity's kind.
@@ -24,6 +25,10 @@ Roughly in order within each section.
 - [ ] **UI wording for the two kinds of day** (local growth days vs planet-day deadlines).
 
 ## Next features (§12)
+- [ ] **Playable demo:** flat terrain, placeholder visuals through a `Visuals` node (§4.6), a driven robot, plant / water / harvest / deliver, one order, HUD (time, deadline, crop inspect with its limiting factor), moisture shown on the ground.
+- [ ] **Content reload:** build a new registry, check, swap (presentation any time; gameplay in single player / dev; scripts never).
+- [ ] **Maps, orders, scenarios as core types**; order text as a presentation type (also translations); packs declaring the mod versions they're for.
+- [ ] **Voxel Tools spike:** Jolt collision in private spaces, headless server collision, exports with the custom build, edit cost.
 - [ ] **Placement as actions:** `place()` / `land()` become actions with checks in `validate()`, rejection reasons and events.
 - [ ] **Scenarios:** a JSON in a mod that lists the starting world (planet surface, farm zone, crates, seeds, orders). Replaces the hand-made setup in tests and the demo; checks there is exactly one planet.
 - [ ] **Soil:** soil material (uses `default_soil` and `core:loam`, currently unused), temperature offset; probably as quantities from layers.
